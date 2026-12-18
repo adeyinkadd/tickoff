@@ -38,9 +38,13 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS items_list_id_idx ON items(list_id)`,
 ];
 
-async function connectPostgres(url: string): Promise<Db> {
+async function connectPostgres(rawUrl: string): Promise<Db> {
   const postgres = (await import("postgres")).default;
-  const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  // Hosted providers add their own query flags to the URL; SSL is set below instead.
+  const parsed = new URL(rawUrl);
+  parsed.search = "";
+  const url = parsed.toString();
+  const isLocal = ["localhost", "127.0.0.1"].includes(parsed.hostname);
   const sql = postgres(url, {
     ssl: isLocal ? false : "require",
     prepare: false,
