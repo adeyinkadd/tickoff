@@ -4,6 +4,8 @@ A to-do list web app with user accounts. Sign up, make lists, add items and tick
 
 Built by Team 53 for the ATF AI Challenge (Cohort 2) warm-up exercise.
 
+**Live app:** https://tickoff-lyart.vercel.app
+
 ## Test account
 
 | Email | Password |
