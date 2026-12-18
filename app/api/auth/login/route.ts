@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   if (!fromSameOrigin(request)) return error("Cross-site request blocked.", 403);
   const body = await readBody(request);
   const email = normaliseEmail(body?.email);
-  const password = typeof body?.password === "string" ? body.password : "";
+  const password = typeof body?.password === "string" ? body.password.trim() : "";
 
   const problem = credentialError(email, password, "login");
   if (problem) return error(problem, 400);

@@ -22,14 +22,14 @@ export default function AuthForm({ mode }: { mode: Mode }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!email.trim() || !password) {
-      setMessage(!email.trim() && !password ? "Enter your email and password." : !email.trim() ? "Enter your email." : "Enter your password.");
+    if (!email.trim() || !password.trim()) {
+      setMessage(!email.trim() && !password.trim() ? "Enter your email and password." : !email.trim() ? "Enter your email." : "Enter your password.");
       return;
     }
     setBusy(true);
     setMessage(null);
     try {
-      await api(`/api/auth/${mode}`, "POST", { email, password });
+      await api(`/api/auth/${mode}`, "POST", { email: email.trim(), password: password.trim() });
       router.replace(safeNext(params.get("next")));
       router.refresh();
     } catch (err) {
