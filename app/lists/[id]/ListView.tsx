@@ -2,12 +2,31 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowLeft,
+  Plus,
+  Check,
+  Pencil,
+  Trash2,
+  X,
+  ListTodo,
+  Sparkles,
+  Trash,
+} from "lucide-react";
+
 import { api, plural } from "@/lib/api";
 import type { Item, List } from "@/lib/store";
 
 type Filter = "all" | "open" | "done";
 
-export default function ListView({ list, initialItems }: { list: List; initialItems: Item[] }) {
+export default function ListView({
+  list,
+  initialItems,
+}: {
+  list: List;
+  initialItems: Item[];
+}) {
   const [items, setItems] = useState(initialItems);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -18,23 +37,51 @@ export default function ListView({ list, initialItems }: { list: List; initialIt
   const openCount = items.filter((i) => !i.done).length;
   const doneCount = items.length - openCount;
 
-  // Open items first, then done ones, each in the order they were added.
+  const progress =
+    items.length > 0
+      ? Math.round((doneCount / items.length) * 100)
+      : 0;
+
   const shown = useMemo(() => {
-    const sorted = [...items].sort((a, b) => Number(a.done) - Number(b.done));
-    return sorted.filter((i) => (filter === "all" ? true : filter === "open" ? !i.done : i.done));
+    const sorted = [...items].sort(
+      (a, b) => Number(a.done) - Number(b.done)
+    );
+
+    return sorted.filter((i) =>
+      filter === "all"
+        ? true
+        : filter === "open"
+          ? !i.done
+          : i.done
+    );
   }, [items, filter]);
 
-  const replace = (updated: Item) => setItems((c) => c.map((i) => (i.id === updated.id ? updated : i)));
+  const replace = (updated: Item) =>
+    setItems((current) =>
+      current.map((i) => (i.id === updated.id ? updated : i))
+    );
 
   async function add(event: React.FormEvent) {
     event.preventDefault();
-    if (!text.trim()) return setMessage("Write something for the item.");
+
+    if (!text.trim()) {
+      setMessage("Write something for the item.");
+      return;
+    }
+
     setBusy(true);
     setMessage(null);
+
     try {
-      const { item } = await api<{ item: Item }>(`/api/lists/${list.id}/items`, "POST", { text });
-      setItems((c) => [...c, item]);
+      const { item } = await api<{ item: Item }>(
+        `/api/lists/${list.id}/items`,
+        "POST",
+        { text: text.trim() }
+      );
+
+      setItems((current) => [...current, item]);
       setText("");
+
       if (filter === "done") setFilter("all");
     } catch (err) {
       setMessage((err as Error).message);
@@ -44,10 +91,15 @@ export default function ListView({ list, initialItems }: { list: List; initialIt
   }
 
   async function clearCompleted() {
+    if (busy) return;
+
     setBusy(true);
+    setMessage(null);
+
     try {
       await api(`/api/lists/${list.id}/items?done=true`, "DELETE");
-      setItems((c) => c.filter((i) => !i.done));
+
+      setItems((current) => current.filter((i) => !i.done));
       setConfirmClear(false);
     } catch (err) {
       setMessage((err as Error).message);
@@ -57,94 +109,249 @@ export default function ListView({ list, initialItems }: { list: List; initialIt
   }
 
   return (
-    <>
-      <Link href="/lists" className="back">← All lists</Link>
-      <div className="list-header">
-        <h1>{list.name}</h1>
-        <span className="badge" aria-live="polite">{plural(openCount, "open item")}</span>
+    <div className="task-page">
+      <Link href="/lists" className="back-link">
+        <ArrowLeft size={17} />
+        <span>All lists</span>
+      </Link>
+
+      <div className="task-heading">
+        <div>
+          <span className="eyebrow">YOUR WORKSPACE</span>
+          <h1>{list.name}</h1>
+          <p className="muted">
+            {openCount === 0
+              ? "Everything is taken care of."
+              : `${plural(openCount, "task")} left to complete.`}
+          </p>
+        </div>
+
+        <div className="task-heading-icon">
+          <ListTodo size={26} />
+        </div>
       </div>
 
-      <form className="add-row" onSubmit={add} noValidate>
-        <label htmlFor="new-item" className="visually-hidden">New item</label>
+      <div className="task-overview">
+        <div className="overview-numbers">
+          <div>
+            <strong>{items.length}</strong>
+            <span>Total</span>
+          </div>
+
+          <div>
+            <strong>{openCount}</strong>
+            <span>Remaining</span>
+          </div>
+
+          <div>
+            <strong>{doneCount}</strong>
+            <span>Completed</span>
+          </div>
+        </div>
+
+        <div className="overview-progress">
+          <div className="overview-progress-label">
+            <span>Overall progress</span>
+            <strong>{progress}%</strong>
+          </div>
+
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label="Task completion progress"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <motion.div
+              className="progress-fill"
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.4 }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <form className="task-input-form" onSubmit={add} noValidate>
+        <label htmlFor="new-item" className="visually-hidden">
+          New task
+        </label>
+
+        <Plus size={20} aria-hidden="true" />
+
         <input
           id="new-item"
-          placeholder="Add an item, e.g. Buy milk"
+          placeholder="Add a task..."
           value={text}
           maxLength={500}
           onChange={(e) => setText(e.target.value)}
-          autoFocus
         />
-        <button className="button primary" type="submit" disabled={busy}>Add</button>
+
+        <button
+          className="button primary"
+          type="submit"
+          disabled={busy || !text.trim()}
+        >
+          {busy ? "Adding..." : "Add task"}
+        </button>
       </form>
-      {message && <p className="alert" role="alert">{message}</p>}
+
+      {message && (
+        <p className="alert" role="alert">
+          {message}
+        </p>
+      )}
 
       {items.length > 0 && (
-        <div className="toolbar">
-          <div className="filters" role="group" aria-label="Show items">
+        <div className="task-toolbar">
+          <div className="task-filters" role="group" aria-label="Show tasks">
             {(["all", "open", "done"] as Filter[]).map((f) => (
               <button
                 key={f}
-                className={`chip${filter === f ? " active" : ""}`}
+                className={`task-filter${filter === f ? " active" : ""}`}
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
+                type="button"
               >
-                {f === "all" ? `All ${items.length}` : f === "open" ? `Open ${openCount}` : `Done ${doneCount}`}
+                {f === "all"
+                  ? `All (${items.length})`
+                  : f === "open"
+                    ? `Open (${openCount})`
+                    : `Done (${doneCount})`}
               </button>
             ))}
           </div>
+
           {doneCount > 0 && !confirmClear && (
-            <button className="button ghost small" onClick={() => setConfirmClear(true)}>Clear done</button>
+            <button
+              className="clear-button"
+              onClick={() => setConfirmClear(true)}
+              type="button"
+            >
+              <Trash size={15} />
+              Clear completed
+            </button>
           )}
         </div>
       )}
 
-      {confirmClear && (
-        <div className="confirm" role="alertdialog" aria-label="Clear done items?">
-          <p>Delete {plural(doneCount, "done item")}? This can&apos;t be undone.</p>
-          <div className="actions">
-            <button className="button danger small" onClick={clearCompleted} disabled={busy} autoFocus>Delete done items</button>
-            <button className="button ghost small" onClick={() => setConfirmClear(false)}>Cancel</button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {confirmClear && (
+          <motion.div
+            className="confirm"
+            role="alertdialog"
+            aria-label="Clear completed tasks?"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+          >
+            <p>
+              Delete {plural(doneCount, "completed task")}?
+              This can't be undone.
+            </p>
+
+            <div className="actions">
+              <button
+                className="button danger small"
+                onClick={clearCompleted}
+                disabled={busy}
+                type="button"
+              >
+                {busy ? "Deleting..." : "Delete tasks"}
+              </button>
+
+              <button
+                className="button ghost small"
+                onClick={() => setConfirmClear(false)}
+                type="button"
+                disabled={busy}
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {items.length === 0 ? (
-        <div className="empty">
-          <p>This list is empty.</p>
-          <p className="muted">Add your first item above.</p>
+        <div className="task-empty">
+          <div className="empty-icon">
+            <Sparkles size={28} />
+          </div>
+
+          <h2>Nothing on your list yet</h2>
+          <p className="muted">
+            Add your first task above and start getting things done.
+          </p>
         </div>
       ) : shown.length === 0 ? (
-        <div className="empty">
-          <p className="muted">{filter === "open" ? "Everything is done." : "Nothing is done yet."}</p>
+        <div className="task-empty compact">
+          <div className="empty-icon">
+            <Check size={28} />
+          </div>
+
+          <h2>
+            {filter === "open"
+              ? "You're all caught up!"
+              : "No completed tasks yet"}
+          </h2>
+
+          <p className="muted">
+            {filter === "open"
+              ? "You've completed everything on this list."
+              : "Completed tasks will appear here."}
+          </p>
         </div>
       ) : (
-        <ul className="items">
-          {shown.map((item) => (
-            <ItemRow
-              key={item.id}
-              item={item}
-              onChange={replace}
-              onDelete={() => setItems((c) => c.filter((i) => i.id !== item.id))}
-            />
-          ))}
+        <ul className="task-items">
+          <AnimatePresence initial={false}>
+            {shown.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                onChange={replace}
+                onDelete={() =>
+                  setItems((current) =>
+                    current.filter((i) => i.id !== item.id)
+                  )
+                }
+              />
+            ))}
+          </AnimatePresence>
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
-function ItemRow({ item, onChange, onDelete }: { item: Item; onChange: (item: Item) => void; onDelete: () => void }) {
+function ItemRow({
+  item,
+  onChange,
+  onDelete,
+}: {
+  item: Item;
+  onChange: (item: Item) => void;
+  onDelete: () => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.text);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function patch(changes: { text?: string; done?: boolean }) {
+    if (busy) return false;
+
     setBusy(true);
+    setMessage(null);
+
     try {
-      const { item: updated } = await api<{ item: Item }>(`/api/items/${item.id}`, "PATCH", changes);
+      const { item: updated } = await api<{ item: Item }>(
+        `/api/items/${item.id}`,
+        "PATCH",
+        changes
+      );
+
       onChange(updated);
-      setMessage(null);
       return true;
     } catch (err) {
       setMessage((err as Error).message);
@@ -156,12 +363,23 @@ function ItemRow({ item, onChange, onDelete }: { item: Item; onChange: (item: It
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) return setMessage("Write something for the item.");
-    if (await patch({ text: draft })) setEditing(false);
+
+    if (!draft.trim()) {
+      setMessage("Write something for the item.");
+      return;
+    }
+
+    if (await patch({ text: draft.trim() })) {
+      setEditing(false);
+    }
   }
 
   async function remove() {
+    if (busy) return;
+
     setBusy(true);
+    setMessage(null);
+
     try {
       await api(`/api/items/${item.id}`, "DELETE");
       onDelete();
@@ -178,44 +396,117 @@ function ItemRow({ item, onChange, onDelete }: { item: Item; onChange: (item: It
   }
 
   return (
-    <li className={`item${item.done ? " done" : ""}`}>
-      <div className="item-row">
-        <input
-          type="checkbox"
-          className="tick"
-          checked={item.done}
+    <motion.li
+      className={`task-item${item.done ? " completed" : ""}`}
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -15, height: 0, marginBottom: 0 }}
+      transition={{ duration: 0.2 }}
+    >
+      <div className="task-item-main">
+        <motion.button
+          className={`task-checkbox${item.done ? " checked" : ""}`}
+          type="button"
           disabled={busy}
-          onChange={(e) => patch({ done: e.target.checked })}
-          aria-label={item.done ? `Mark "${item.text}" as not done` : `Mark "${item.text}" as done`}
-        />
+          onClick={() => patch({ done: !item.done })}
+          whileTap={{ scale: 0.85 }}
+          aria-label={
+            item.done
+              ? `Mark "${item.text}" as not done`
+              : `Mark "${item.text}" as done`
+          }
+        >
+          {item.done && <Check size={15} strokeWidth={3} />}
+        </motion.button>
+
         {editing ? (
-          <form className="inline-edit" onSubmit={save} noValidate>
-            <label htmlFor={`edit-${item.id}`} className="visually-hidden">Item text</label>
+          <form className="task-edit-form" onSubmit={save} noValidate>
+            <label
+              htmlFor={`edit-${item.id}`}
+              className="visually-hidden"
+            >
+              Task text
+            </label>
+
             <input
               id={`edit-${item.id}`}
               value={draft}
               maxLength={500}
               autoFocus
+              disabled={busy}
               onFocus={(e) => e.target.select()}
               onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && cancel()}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancel();
+              }}
             />
-            <button className="button primary small" type="submit" disabled={busy}>Save</button>
-            <button className="button ghost small" type="button" onClick={cancel}>Cancel</button>
+
+            <button
+              className="icon-button success"
+              type="submit"
+              disabled={busy}
+              aria-label="Save task"
+            >
+              <Check size={17} />
+            </button>
+
+            <button
+              className="icon-button"
+              type="button"
+              onClick={cancel}
+              disabled={busy}
+              aria-label="Cancel editing"
+            >
+              <X size={17} />
+            </button>
           </form>
         ) : (
           <>
-            <span className="item-text" onDoubleClick={() => setEditing(true)}>{item.text}</span>
-            <div className="actions">
-              <button className="button ghost small" onClick={() => setEditing(true)} aria-label={`Edit "${item.text}"`}>Edit</button>
-              <button className="button ghost small danger-text" onClick={remove} disabled={busy} aria-label={`Delete "${item.text}"`}>
-                Delete
+            <motion.span
+              className="task-item-text"
+              animate={{
+                opacity: item.done ? 0.55 : 1,
+              }}
+            >
+              {item.text}
+            </motion.span>
+
+            <div className="task-item-actions">
+              <button
+                className="icon-button"
+                type="button"
+                onClick={() => {
+                  setDraft(item.text);
+                  setEditing(true);
+                }}
+                disabled={busy}
+                aria-label={`Edit "${item.text}"`}
+                title="Edit"
+              >
+                <Pencil size={16} />
+              </button>
+
+              <button
+                className="icon-button danger-text"
+                type="button"
+                onClick={remove}
+                disabled={busy}
+                aria-label={`Delete "${item.text}"`}
+                title="Delete"
+              >
+                <Trash2 size={16} />
               </button>
             </div>
           </>
         )}
       </div>
-      {message && <p className="alert" role="alert">{message}</p>}
-    </li>
+
+      {message && (
+        <p className="alert" role="alert">
+          {message}
+        </p>
+      )}
+    </motion.li>
   );
 }

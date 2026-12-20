@@ -2,6 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Plus,
+  ListTodo,
+  Pencil,
+  Trash2,
+  Check,
+  X,
+  ArrowUpRight,
+  Sparkles,
+} from "lucide-react";
+
 import { api, plural } from "@/lib/api";
 import type { List } from "@/lib/store";
 
@@ -13,11 +25,20 @@ export default function ListsView({ initialLists }: { initialLists: List[] }) {
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return setMessage("Give the list a name.");
+
+    if (!name.trim()) {
+      setMessage("Give the list a name.");
+      return;
+    }
+
     setBusy(true);
     setMessage(null);
+
     try {
-      const { list } = await api<{ list: List }>("/api/lists", "POST", { name });
+      const { list } = await api<{ list: List }>("/api/lists", "POST", {
+        name: name.trim(),
+      });
+
       setLists((current) => [...current, list]);
       setName("");
     } catch (err) {
@@ -28,49 +49,118 @@ export default function ListsView({ initialLists }: { initialLists: List[] }) {
   }
 
   return (
-    <>
-      <h1>My lists</h1>
+    <div className="lists-page">
+      <div className="lists-heading">
+        <div>
+          <span className="eyebrow">YOUR WORKSPACE</span>
+          <h1>My lists</h1>
+          <p className="muted">
+            Keep everything organised, one list at a time.
+          </p>
+        </div>
 
-      <form className="add-row" onSubmit={create} noValidate>
-        <label htmlFor="new-list" className="visually-hidden">New list name</label>
+        <motion.div
+          className="lists-total"
+          key={lists.length}
+          initial={{ scale: 0.85 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 300 }}
+        >
+          <span>{lists.length}</span>
+          <small>{lists.length === 1 ? "list" : "lists"}</small>
+        </motion.div>
+      </div>
+
+      <form className="create-list-form" onSubmit={create} noValidate>
+        <label htmlFor="new-list" className="visually-hidden">
+          New list name
+        </label>
+
+        <Plus size={20} aria-hidden="true" />
+
         <input
           id="new-list"
-          placeholder="New list name, e.g. Groceries"
+          placeholder="Create a new list..."
           value={name}
           maxLength={100}
           onChange={(e) => setName(e.target.value)}
         />
-        <button className="button primary" type="submit" disabled={busy}>Create list</button>
+
+        <button
+          className="button primary"
+          type="submit"
+          disabled={busy || !name.trim()}
+        >
+          {busy ? "Creating..." : "Create list"}
+        </button>
       </form>
-      {message && <p className="alert" role="alert">{message}</p>}
+
+      {message && (
+        <p className="alert" role="alert">
+          {message}
+        </p>
+      )}
 
       {lists.length === 0 ? (
-        <div className="empty">
-          <p>No lists yet.</p>
-          <p className="muted">Type a name above and press Create list to make your first one.</p>
-        </div>
+        <motion.div
+          className="lists-empty"
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div className="empty-icon">
+            <Sparkles size={30} />
+          </div>
+
+          <h2>Your workspace is empty</h2>
+
+          <p className="muted">
+            Create your first list to start organising your tasks.
+          </p>
+        </motion.div>
       ) : (
-        <ul className="cards">
-          {lists.map((list) => (
-            <ListRow
-              key={list.id}
-              list={list}
-              onRenamed={(updated) => setLists((c) => c.map((l) => (l.id === updated.id ? updated : l)))}
-              onDeleted={() => setLists((c) => c.filter((l) => l.id !== list.id))}
-            />
-          ))}
-        </ul>
+        <div className="lists-section">
+          <div className="section-heading">
+            <h2>All lists</h2>
+            <span>{lists.length} total</span>
+          </div>
+
+          <motion.ul className="cards" layout>
+            <AnimatePresence mode="popLayout">
+              {lists.map((list, index) => (
+                <ListRow
+                  key={list.id}
+                  list={list}
+                  index={index}
+                  onRenamed={(updated) =>
+                    setLists((current) =>
+                      current.map((l) =>
+                        l.id === updated.id ? updated : l
+                      )
+                    )
+                  }
+                  onDeleted={() =>
+                    setLists((current) =>
+                      current.filter((l) => l.id !== list.id)
+                    )
+                  }
+                />
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
 function ListRow({
   list,
+  index,
   onRenamed,
   onDeleted,
 }: {
   list: List;
+  index: number;
   onRenamed: (list: List) => void;
   onDeleted: () => void;
 }) {
@@ -79,15 +169,34 @@ function ListRow({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const completed = list.item_count - list.open_count;
+
+  const progress =
+    list.item_count > 0
+      ? Math.round((completed / list.item_count) * 100)
+      : 0;
+
   async function rename(event: React.FormEvent) {
     event.preventDefault();
-    if (!draft.trim()) return setMessage("Give the list a name.");
+
+    if (!draft.trim()) {
+      setMessage("Give the list a name.");
+      return;
+    }
+
     setBusy(true);
+    setMessage(null);
+
     try {
-      const { list: updated } = await api<{ list: List }>(`/api/lists/${list.id}`, "PATCH", { name: draft });
+      const { list: updated } = await api<{ list: List }>(
+        `/api/lists/${list.id}`,
+        "PATCH",
+        { name: draft.trim() }
+      );
+
       onRenamed(updated);
+      setDraft(updated.name);
       setMode("view");
-      setMessage(null);
     } catch (err) {
       setMessage((err as Error).message);
     } finally {
@@ -97,6 +206,8 @@ function ListRow({
 
   async function remove() {
     setBusy(true);
+    setMessage(null);
+
     try {
       await api(`/api/lists/${list.id}`, "DELETE");
       onDeleted();
@@ -106,11 +217,34 @@ function ListRow({
     }
   }
 
+  function cancelEdit() {
+    setDraft(list.name);
+    setMessage(null);
+    setMode("view");
+  }
+
   return (
-    <li className="card list-card">
+    <motion.li
+      className="card list-card"
+      layout
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, height: 0 }}
+      transition={{
+        duration: 0.25,
+        delay: index * 0.04,
+      }}
+      whileHover={mode === "view" ? { y: -3 } : undefined}
+    >
       {mode === "rename" ? (
         <form className="inline-edit" onSubmit={rename} noValidate>
-          <label htmlFor={`rename-${list.id}`} className="visually-hidden">List name</label>
+          <label
+            htmlFor={`rename-${list.id}`}
+            className="visually-hidden"
+          >
+            List name
+          </label>
+
           <input
             id={`rename-${list.id}`}
             value={draft}
@@ -118,43 +252,153 @@ function ListRow({
             autoFocus
             onFocus={(e) => e.target.select()}
             onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && (setMode("view"), setDraft(list.name), setMessage(null))}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") cancelEdit();
+            }}
           />
-          <button className="button primary small" type="submit" disabled={busy}>Save</button>
-          <button className="button ghost small" type="button" onClick={() => (setMode("view"), setDraft(list.name), setMessage(null))}>
-            Cancel
+
+          <button
+            className="icon-button success"
+            type="submit"
+            disabled={busy}
+            aria-label="Save changes"
+          >
+            <Check size={18} />
+          </button>
+
+          <button
+            className="icon-button"
+            type="button"
+            onClick={cancelEdit}
+            disabled={busy}
+            aria-label="Cancel editing"
+          >
+            <X size={18} />
           </button>
         </form>
       ) : (
         <div className="list-main">
           <Link href={`/lists/${list.id}`} className="list-link">
-            <span className="list-name">{list.name}</span>
-            <span className="count">
-              {list.item_count === 0 ? "No items yet" : `${list.open_count} open of ${list.item_count}`}
-            </span>
+            <div className="list-icon">
+              <ListTodo size={21} />
+            </div>
+
+            <div className="list-info">
+              <span className="list-name">{list.name}</span>
+
+              <span className="count">
+                {list.item_count === 0
+                  ? "No tasks yet"
+                  : `${list.open_count} remaining · ${completed} completed`}
+              </span>
+            </div>
+
+            <ArrowUpRight
+              className="list-arrow"
+              size={18}
+              aria-hidden="true"
+            />
           </Link>
+
+          <div className="list-progress">
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-label={`${list.name} completion`}
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <motion.div
+                className="progress-fill"
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.5 }}
+              />
+            </div>
+
+            <span>{progress}%</span>
+          </div>
+
           {mode === "view" && (
             <div className="actions">
-              <button className="button ghost small" onClick={() => setMode("rename")} aria-label={`Rename ${list.name}`}>Rename</button>
-              <button className="button ghost small danger-text" onClick={() => setMode("confirm")} aria-label={`Delete ${list.name}`}>Delete</button>
+              <button
+                className="icon-button"
+                type="button"
+                onClick={() => {
+                  setDraft(list.name);
+                  setMode("rename");
+                  setMessage(null);
+                }}
+                aria-label={`Rename ${list.name}`}
+                title="Rename"
+              >
+                <Pencil size={17} />
+              </button>
+
+              <button
+                className="icon-button danger-text"
+                type="button"
+                onClick={() => {
+                  setMode("confirm");
+                  setMessage(null);
+                }}
+                aria-label={`Delete ${list.name}`}
+                title="Delete"
+              >
+                <Trash2 size={17} />
+              </button>
             </div>
           )}
         </div>
       )}
 
-      {mode === "confirm" && (
-        <div className="confirm" role="alertdialog" aria-label={`Delete ${list.name}?`}>
-          <p>
-            Delete <strong>{list.name}</strong>
-            {list.item_count > 0 ? ` and its ${plural(list.item_count, "item")}` : ""}? This can&apos;t be undone.
-          </p>
-          <div className="actions">
-            <button className="button danger small" onClick={remove} disabled={busy} autoFocus>Delete list</button>
-            <button className="button ghost small" onClick={() => setMode("view")}>Cancel</button>
-          </div>
-        </div>
+      <AnimatePresence>
+        {mode === "confirm" && (
+          <motion.div
+            className="confirm"
+            role="alertdialog"
+            aria-label={`Delete ${list.name}?`}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+          >
+            <p>
+              Delete <strong>{list.name}</strong>
+              {list.item_count > 0
+                ? ` and its ${plural(list.item_count, "item")}`
+                : ""}
+              ? This can't be undone.
+            </p>
+
+            <div className="actions">
+              <button
+                className="button danger small"
+                onClick={remove}
+                disabled={busy}
+                type="button"
+              >
+                {busy ? "Deleting..." : "Delete list"}
+              </button>
+
+              <button
+                className="button ghost small"
+                onClick={() => setMode("view")}
+                disabled={busy}
+                type="button"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {message && (
+        <p className="alert" role="alert">
+          {message}
+        </p>
       )}
-      {message && <p className="alert" role="alert">{message}</p>}
-    </li>
+    </motion.li>
   );
 }
