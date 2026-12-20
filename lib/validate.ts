@@ -1,5 +1,7 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const POSITION_KEY = /^[A-Za-z0-9]{1,64}$/;
 
 export const LIMITS = {
   email: 254,
@@ -7,14 +9,32 @@ export const LIMITS = {
   passwordMax: 128,
   listName: 100,
   itemText: 500,
+  itemNote: 2000,
+  subtaskText: 300,
 };
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
 
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !ISO_DATE.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
+export function isPositionKey(value: unknown): value is string {
+  return typeof value === "string" && POSITION_KEY.test(value);
+}
+
 export function cleanText(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+
+export function cleanNote(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function normaliseEmail(value: unknown): string {
@@ -42,5 +62,20 @@ export function nameError(name: string): string | null {
 export function itemError(text: string): string | null {
   if (!text) return "Write something for the item.";
   if (text.length > LIMITS.itemText) return `Keep the item under ${LIMITS.itemText} characters.`;
+  return null;
+}
+
+export function noteError(note: string | null): string | null {
+  if (note && note.length > LIMITS.itemNote) {
+    return `Keep the note under ${LIMITS.itemNote} characters.`;
+  }
+  return null;
+}
+
+export function subtaskError(text: string): string | null {
+  if (!text) return "Write something for the subtask.";
+  if (text.length > LIMITS.subtaskText) {
+    return `Keep the subtask under ${LIMITS.subtaskText} characters.`;
+  }
   return null;
 }
