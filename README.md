@@ -29,12 +29,20 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - Share a list with another Tickoff user by email. Both of you can add, edit and tick tasks; only the owner can delete the list or remove people.
 - Each list shows how many tasks are still open.
 
+**Getting started**
+- A short welcome tour after sign-up covers lists, the sound and vibration switches, reminders, and adding Tickoff to your home screen. Open it again any time from the account menu.
+- Tickoff can be installed: add it to your phone's home screen, or install it from Chrome or Edge on a laptop, and it opens in its own window.
+
 **Tasks**
-- Add, edit, tick and untick tasks. Ticking plays a short animation and, on phones, a small vibration. Clearing the last task in a list sets off a celebration.
+- Add, edit, tick and untick tasks. Every tick gets a bounce, a short chime and, on phones, a small vibration. Clearing the last task in a list sets off confetti and a little tune. Sound and vibration each have a switch in the account menu.
 - Star important tasks, set a due date (Today, Tomorrow, Next Monday or any date), add a note and break a task into subtasks.
 - Drag tasks to reorder them. Done tasks move into a Completed section you can fold away or clear.
 - Delete a task and Undo it from the message that appears.
 - On phones, swipe a task right to tick it or left to delete it.
+
+**Reminders**
+- Due dates are set by the day. When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned.
+- Turn on alerts and your device also shows one alert a day while Tickoff is open.
 
 **Views and search**
 - All tasks, Important and Planned show tasks from every list in one place.
@@ -42,7 +50,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 
 **Also**
 - Works on phones and laptops. Light, dark or follow the device, from the account menu.
-- Keyboard shortcuts on a laptop: press `?` to see them all, `Ctrl` or `Cmd` + `K` to search.
+- Keyboard shortcuts on a laptop: press `?` to see them all, `Ctrl` or `Cmd` + `K` to search. Phones don't show the shortcuts entry.
 - Every control works from the keyboard and has a label for screen readers. Anyone with reduced motion turned on gets the app without animations.
 - Automated tests run on every push (GitHub Actions).
 
@@ -55,7 +63,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 | Local database | [PGlite](https://pglite.dev), Postgres compiled to WebAssembly, so no database install is needed to run it locally |
 | Auth | Built in: bcrypt password hashes and database-backed sessions in an HttpOnly cookie |
 | Email | [Resend](https://resend.com), for password reset links |
-| Motion | Framer Motion and CSS animations; drag and drop with dnd kit |
+| Motion and sound | Framer Motion and CSS animations, drag and drop with dnd kit, and sounds made in the browser with Web Audio |
 | Hosting | Vercel (HTTPS by default) |
 
 ## Run it locally
@@ -118,12 +126,15 @@ app/
   lists/           lists, a single list, views and search
   api/             JSON API: auth, lists, members, tasks, subtasks, views, search
 components/        logo and illustrations
+public/            app icons for the home screen
 lib/
   db.ts            Postgres connection and migrations
   auth.ts          password hashing and sessions
   store.ts         every list and task query, scoped to the user
   limits.ts        login and reset rate limits
   mail.ts          reset emails through Resend
+  sound.ts         tick and all done sounds
+  haptics.ts       vibration on phones
   validate.ts      input rules and error messages
 migrations/        database schema, applied in order on start
 proxy.ts           sends visitors without a session to /login
@@ -136,6 +147,7 @@ docs/api.md        every API route and its responses
 
 - Reset emails go out from Resend's shared test address, which only delivers to the inbox of the Resend account owner. Sending to anyone needs a domain of our own verified in Resend, and a free vercel.app address can't be verified.
 - Changes made on one device show on another the next time a page opens. There is no live sync yet.
+- iPhones give a light tap instead of a vibration (Safari 18 and later), and only show alerts once Tickoff is added to the home screen.
 
 ## Team 53
 
@@ -146,5 +158,3 @@ docs/api.md        every API route and its responses
 | Abdullah | Frontend |
 | Michael | Testing |
 | Victoria | Demo video |
-
-Built with help from Claude, an AI assistant.
