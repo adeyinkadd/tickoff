@@ -4456,3 +4456,18 @@ html[data-intro="show"] .splash { background: var(--surface); }
     box-shadow: none;
   }
 }
+
+/* ---------- The Tickoff word ----------
+   One font on every device, so the word reads as part of the logo.
+   Plus Jakarta Sans, cut down to the logo weight (SIL Open Font Licence, see public/fonts). */
+@font-face {
+  font-family: "Tickoff Wordmark";
+  src: url("/fonts/PlusJakartaSans-Wordmark.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+.wordmark {
+  font-family: "Tickoff Wordmark", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}

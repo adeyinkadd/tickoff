@@ -11,7 +11,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     <main className="auth auth-split">
       <section className="auth-showcase" aria-label="About Tickoff">
         <div className="brand big auth-brand">
-          <Logo /> Tickoff
+          <Logo /> <span className="wordmark">Tickoff</span>
         </div>
         <WelcomeArt className="art-welcome" />
         <div className="auth-pitch">
