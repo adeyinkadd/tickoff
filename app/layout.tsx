@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   applicationName: "Tickoff",
   icons: {
     icon: "/icon.svg",
+    apple: "/apple-icon.png",
   },
 };
 
