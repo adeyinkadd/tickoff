@@ -25,6 +25,7 @@ export type Item = {
   done: boolean;
   important: boolean;
   due_date: string | null;
+  due_time: string | null;
   note: string | null;
   position: string;
   completed_at: string | null;
@@ -62,7 +63,7 @@ const LIST_COLUMNS = `l.id, l.name, l.icon, l.color, l.created_at,
   (l.user_id <> $1 OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id)) AS shared,
   (SELECT u.email FROM users u WHERE u.id = l.user_id) AS owner_email`;
 
-const ITEM_COLUMNS = `i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
+const ITEM_COLUMNS = `i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, to_char(i.due_time, 'HH24:MI') AS due_time, i.note,
   i.position, i.completed_at, i.deleted_at, i.created_at,
   (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count,
   (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id AND s.done) AS subtask_done_count`;
@@ -212,7 +213,7 @@ export async function getView(userId: string, view: View): Promise<ViewItem[]> {
     view === "important" ? "AND i.important" : view === "planned" ? "AND i.due_date IS NOT NULL" : "";
   const order =
     view === "planned"
-      ? `i.done ASC, i.due_date ASC, l.created_at, i.position COLLATE "C"`
+      ? `i.done ASC, i.due_date ASC, i.due_time ASC NULLS LAST, l.created_at, i.position COLLATE "C"`
       : view === "important"
         ? `i.done ASC, l.created_at, i.position COLLATE "C"`
         : `l.created_at, l.id, i.position COLLATE "C", i.created_at`;
@@ -258,7 +259,7 @@ export async function addItem(
   userId: string,
   listId: string,
   text: string,
-  options: { important?: boolean; due_date?: string | null; note?: string | null } = {},
+  options: { important?: boolean; due_date?: string | null; due_time?: string | null; note?: string | null } = {},
 ): Promise<Item | null> {
   if (!(await getList(userId, listId))) return null;
 
@@ -272,9 +273,9 @@ export async function addItem(
   const position = generateKeyBetween(last?.position ?? null, null);
 
   const [row] = await query<{ id: string }>(
-    `INSERT INTO items (list_id, text, important, due_date, note, position)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [listId, text, options.important ?? false, options.due_date ?? null, options.note ?? null, position],
+    `INSERT INTO items (list_id, text, important, due_date, due_time, note, position)
+     VALUES ($1, $2, $3, $4, CASE WHEN $4::date IS NULL THEN NULL ELSE $5::time END, $6, $7) RETURNING id`,
+    [listId, text, options.important ?? false, options.due_date ?? null, options.due_time ?? null, options.note ?? null, position],
   );
   return itemById(row.id);
 }
@@ -287,6 +288,7 @@ export async function updateItem(
     done?: boolean;
     important?: boolean;
     due_date?: string | null;
+    due_time?: string | null;
     note?: string | null;
     position?: string;
   },
@@ -294,6 +296,7 @@ export async function updateItem(
   if (!(await accessibleItem(userId, itemId, false))) return null;
   const hasDueDate = Object.prototype.hasOwnProperty.call(changes, "due_date");
   const hasNote = Object.prototype.hasOwnProperty.call(changes, "note");
+  const hasDueTime = Object.prototype.hasOwnProperty.call(changes, "due_time");
 
   await query(
     `UPDATE items i
@@ -301,6 +304,11 @@ export async function updateItem(
             done = COALESCE($3::boolean, i.done),
             important = COALESCE($4::boolean, i.important),
             due_date = CASE WHEN $5::boolean THEN $6::date ELSE i.due_date END,
+            due_time = CASE
+              WHEN (CASE WHEN $5::boolean THEN $6::date ELSE i.due_date END) IS NULL THEN NULL
+              WHEN $10::boolean THEN $11::time
+              ELSE i.due_time
+            END,
             note = CASE WHEN $7::boolean THEN $8::text ELSE i.note END,
             position = COALESCE($9::text, i.position),
             completed_at = CASE
@@ -321,6 +329,8 @@ export async function updateItem(
       hasNote,
       changes.note ?? null,
       changes.position ?? null,
+      hasDueTime,
+      changes.due_time ?? null,
     ],
   );
   return itemById(itemId);

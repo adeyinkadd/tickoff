@@ -1,6 +1,6 @@
 import { error, json, readBody, withUser } from "@/lib/http";
 import { deleteItem, updateItem } from "@/lib/store";
-import { cleanNote, cleanText, isIsoDate, isPositionKey, isUuid, itemError, noteError } from "@/lib/validate";
+import { cleanNote, cleanText, isClockTime, isIsoDate, isPositionKey, isUuid, itemError, noteError } from "@/lib/validate";
 
 type Context = { params: Promise<{ id: string }> };
 const NOT_FOUND = "Item not found.";
@@ -36,6 +36,13 @@ export const PATCH = withUser<Context>(async (request, user, { params }) => {
       return error("Use YYYY-MM-DD or null for due_date.", 400);
     }
     changes.due_date = body.due_date;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "due_time")) {
+    if (body.due_time !== null && !isClockTime(body.due_time)) {
+      return error("Use HH:MM or null for due_time.", 400);
+    }
+    changes.due_time = body.due_time;
   }
 
   if (Object.prototype.hasOwnProperty.call(body, "note")) {

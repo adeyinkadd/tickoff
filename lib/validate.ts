@@ -23,6 +23,11 @@ export function isIsoDate(value: unknown): value is string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
+/** A time of day as HH:MM on the 24-hour clock. */
+export function isClockTime(value: unknown): value is string {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 export function isPositionKey(value: unknown): value is string {
   return typeof value === "string" && POSITION_KEY.test(value);
 }

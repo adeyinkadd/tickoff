@@ -94,7 +94,7 @@ export default function TaskBoard({
     if (!url) return;
     const signature = (list: BoardItem[]) =>
       JSON.stringify(
-        list.map((i) => [i.id, i.text, i.done, i.important, i.due_date, i.note, i.position, i.subtask_count, i.subtask_done_count]),
+        list.map((i) => [i.id, i.text, i.done, i.important, i.due_date, i.due_time, i.note, i.position, i.subtask_count, i.subtask_done_count]),
       );
     let stopped = false;
     let running = false;

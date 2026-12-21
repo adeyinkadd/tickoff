@@ -125,7 +125,7 @@ export default function Tour() {
           <p className="tour-note">
             {platform === "ios" && !installed
               ? "On iPhone, alerts work once Tickoff is on your home screen. The next step shows how."
-              : "Alerts show while Tickoff is open, once a day. Tasks have a due day, not a time."}
+              : "While Tickoff is open, you get the day's summary and a reminder 15 minutes before any task with a time."}
           </p>
         </>
       ),

@@ -4346,3 +4346,14 @@ html[data-intro="show"] .splash { background: var(--surface); }
   cursor: pointer;
 }
 .auth-back:hover { color: var(--text); background: var(--surface-sunk, var(--bg)); }
+
+/* ---------- Due times ---------- */
+.due-time-row { margin-top: 10px; }
+.due-time-row input[type="time"] { min-width: 120px; }
+.chip.on {
+  border-color: color-mix(in srgb, var(--list, var(--accent)) 60%, var(--border));
+  background: color-mix(in srgb, var(--list, var(--accent)) 12%, var(--surface));
+  color: var(--list, var(--accent));
+}
+.due-soon { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
+.due-soon .due-alert-icon { color: var(--accent); }

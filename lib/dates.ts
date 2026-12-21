@@ -5,11 +5,32 @@ export function todayIso(): string {
   return local.toISOString().slice(0, 10);
 }
 
-export function isOverdue(due: string | null, done: boolean): boolean {
-  return Boolean(due) && !done && (due as string) < todayIso();
+/** The time now in the browser's own time zone, as HH:MM. */
+export function nowClock(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
-export function dueLabel(due: string): string {
+/** Past its day, or past its time today when it has one. */
+export function isOverdue(due: string | null, done: boolean, time?: string | null): boolean {
+  if (!due || done) return false;
+  const today = todayIso();
+  return due < today || (due === today && Boolean(time) && (time as string) <= nowClock());
+}
+
+/** A HH:MM time in the reader's own clock style, like 2 PM, 2:30 PM or 14:30. */
+export function timeLabel(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date(2000, 0, 1, h, m);
+  return d.toLocaleTimeString(undefined, { hour: "numeric", ...(m ? { minute: "2-digit" } : {}) });
+}
+
+export function dueLabel(due: string, time?: string | null): string {
+  const day = dayLabel(due);
+  return time ? `${day}, ${timeLabel(time)}` : day;
+}
+
+function dayLabel(due: string): string {
   const today = todayIso();
   const day = (offset: number) => {
     const d = new Date(`${today}T12:00:00`);

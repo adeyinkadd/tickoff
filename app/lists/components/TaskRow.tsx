@@ -31,14 +31,14 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
   { item, showList, selected, dragHandle, onToggle, onStar, onOpen, onDelete, style, dragging, animateLayout = true, rowProps, justTicked, highlight },
   ref,
 ) {
-  const overdue = isOverdue(item.due_date, item.done);
+  const overdue = isOverdue(item.due_date, item.done, item.due_time);
   const touch = useCoarsePointer();
   const x = useMotionValue(0);
   const doneHint = useTransform(x, [0, 90], [0, 1]);
   const deleteHint = useTransform(x, [-90, 0], [1, 0]);
   const [armed, setArmed] = useState<"done" | "delete" | null>(null);
   const hasMeta = showList || item.subtask_count > 0 || item.note;
-  const dueText = item.due_date ? dueLabel(item.due_date) : null;
+  const dueText = item.due_date ? dueLabel(item.due_date, item.due_time) : null;
   const dueTone = !item.due_date || item.done ? "" : overdue ? " overdue" : item.due_date === todayIso() ? " today" : "";
 
   return (
