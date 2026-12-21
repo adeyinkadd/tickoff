@@ -388,7 +388,7 @@ export default function TaskBoard({
             groups.map(([name, list]) => (
               <section key={name} className={`task-group ${colorClass(list[0]?.list_color)}`}>
                 <h2 className="group-title">
-                  <ListBadge icon={list[0]?.list_icon ?? null} color={list[0]?.list_color ?? "green"} size="sm" />
+                  <ListBadge icon={list[0]?.list_icon ?? null} color={list[0]?.list_color ?? "green"} shared={list[0]?.list_shared} size="sm" />
                   {name}
                   <span className="group-count">{list.length}</span>
                 </h2>
