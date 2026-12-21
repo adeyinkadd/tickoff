@@ -47,7 +47,6 @@ export function ForgotForm() {
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
       <div className="auth-heading">
-        <span className="eyebrow">FORGOT PASSWORD</span>
         <h1>Reset your password</h1>
         <p className="muted">Enter your email and we'll send you a link to set a new password.</p>
       </div>
@@ -125,7 +124,6 @@ export function ResetForm() {
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
       <div className="auth-heading">
-        <span className="eyebrow">NEW PASSWORD</span>
         <h1>Choose a new password</h1>
         <p className="muted">This link works once, for 30 minutes.</p>
       </div>

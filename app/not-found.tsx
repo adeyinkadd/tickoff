@@ -8,8 +8,6 @@ export default function NotFound() {
       <div className="card center not-found-card">
         <NotFoundArt className="art-lg" />
 
-        <span className="eyebrow">ERROR 404</span>
-
         <h1>Page not found</h1>
 
         <p className="muted">

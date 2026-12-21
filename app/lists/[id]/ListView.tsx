@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, UserPlus, Users } from "lucide-react";
-import { EmptyListArt } from "@/components/Art";
+import { AllDoneArt, EmptyListArt } from "@/components/Art";
 import { api } from "@/lib/api";
 import { announceListChange, colorClass, type ListColor } from "@/lib/listStyle";
 import ListBadge from "../components/ListBadge";
@@ -85,6 +85,13 @@ export default function ListView({ list: initial, initialItems }: { list: List; 
         mode={{ kind: "list", listId: list.id }}
         initialItems={initialItems}
         onCountsChange={onCounts}
+        allDone={
+          <div className="task-empty all-done">
+            <AllDoneArt className="art-lg" />
+            <h2>All done</h2>
+            <p className="muted">Every task in this list is finished.</p>
+          </div>
+        }
         empty={
           <div className="task-empty">
             <EmptyListArt className="art-lg" />

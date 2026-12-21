@@ -80,15 +80,11 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
       <div className="auth-heading">
-        <span className="eyebrow">
-          {signup ? "GET STARTED" : "WELCOME BACK"}
-        </span>
-
-        <h1>{signup ? "Create your account" : "Welcome back."}</h1>
+        <h1>{signup ? "Create your account" : "Welcome back"}</h1>
 
         <p className="muted">
           {signup
-            ? "Create an account and keep your tasks organised across devices."
+            ? "One account, the same lists on your phone and laptop."
             : "Log in to pick up where you left off."}
         </p>
       </div>

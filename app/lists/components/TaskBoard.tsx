@@ -21,6 +21,8 @@ import { buzz } from "@/lib/haptics";
 import TaskPanel from "./TaskPanel";
 import TaskRow, { DragHandle } from "./TaskRow";
 import { useToast } from "./Toaster";
+import ListBadge from "./ListBadge";
+import { colorClass } from "@/lib/listStyle";
 import type { BoardItem } from "./types";
 
 type Mode =
@@ -36,11 +38,16 @@ export default function TaskBoard({
   initialItems,
   empty,
   onCountsChange,
+  highlight,
+  allDone,
 }: {
   mode: Mode;
   initialItems: BoardItem[];
   empty: React.ReactNode;
   onCountsChange?: (open: number, done: number) => void;
+  highlight?: string;
+  /** Shown above Completed once every task in a list is ticked. */
+  allDone?: React.ReactNode;
 }) {
   const toast = useToast();
   const [items, setItems] = useState<BoardItem[]>(initialItems);
@@ -342,6 +349,7 @@ export default function TaskBoard({
                           item={item}
                           selected={item.id === selectedId}
                           justTicked={settling.has(item.id)}
+                          highlight={highlight}
                           {...rowHandlers(item)}
                         />
                       ))}
@@ -352,8 +360,12 @@ export default function TaskBoard({
             </DndContext>
           ) : groups ? (
             groups.map(([name, list]) => (
-              <section key={name} className="task-group">
-                <h2 className="group-title">{name}</h2>
+              <section key={name} className={`task-group ${colorClass(list[0]?.list_color)}`}>
+                <h2 className="group-title">
+                  <ListBadge icon={list[0]?.list_icon ?? null} color={list[0]?.list_color ?? "green"} size="sm" />
+                  {name}
+                  <span className="group-count">{list.length}</span>
+                </h2>
                 <ul className="task-items">
                   <AnimatePresence initial={false}>
                     {list.map((item) => (
@@ -362,6 +374,7 @@ export default function TaskBoard({
                         item={item}
                         selected={item.id === selectedId}
                         justTicked={settling.has(item.id)}
+                          highlight={highlight}
                         {...rowHandlers(item)}
                       />
                     ))}
@@ -379,12 +392,15 @@ export default function TaskBoard({
                     showList={showList}
                     selected={item.id === selectedId}
                     justTicked={settling.has(item.id)}
+                          highlight={highlight}
                     {...rowHandlers(item)}
                   />
                 ))}
               </AnimatePresence>
             </ul>
           )}
+
+          {allDone && open.length === 0 && done.length > 0 && allDone}
 
           {done.length > 0 && (
             <section className="completed-group">
@@ -416,7 +432,7 @@ export default function TaskBoard({
                   >
                     <AnimatePresence initial={false}>
                       {done.map((item) => (
-                        <TaskRow key={item.id} item={item} showList={showList} selected={item.id === selectedId} {...rowHandlers(item)} />
+                        <TaskRow key={item.id} item={item} showList={showList} highlight={highlight} selected={item.id === selectedId} {...rowHandlers(item)} />
                       ))}
                     </AnimatePresence>
                   </motion.ul>

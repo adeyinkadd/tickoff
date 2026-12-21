@@ -23,10 +23,12 @@ type Props = {
   rowProps?: React.HTMLAttributes<HTMLLIElement>;
   /** True for the half second after the user ticks the task, while it settles into Completed. */
   justTicked?: boolean;
+  /** Search words to mark in the task's text. */
+  highlight?: string;
 };
 
 const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
-  { item, showList, selected, dragHandle, onToggle, onStar, onOpen, onDelete, style, dragging, animateLayout = true, rowProps, justTicked },
+  { item, showList, selected, dragHandle, onToggle, onStar, onOpen, onDelete, style, dragging, animateLayout = true, rowProps, justTicked, highlight },
   ref,
 ) {
   const overdue = isOverdue(item.due_date, item.done);
@@ -103,7 +105,7 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
         </motion.button>
 
         <button type="button" className="task-open" onClick={onOpen} aria-label={`Open details for "${item.text}"`}>
-          <span className="task-item-text">{item.text}</span>
+          <span className="task-item-text">{highlight ? <Highlighted text={item.text} query={highlight} /> : item.text}</span>
           {hasMeta && (
             <span className="task-meta">
               {showList && item.list_name && (
@@ -181,5 +183,19 @@ export function DragHandle(props: React.HTMLAttributes<HTMLButtonElement>) {
     <button type="button" className="drag-handle" aria-label="Drag to reorder" {...props}>
       <GripVertical size={16} aria-hidden="true" />
     </button>
+  );
+}
+
+function Highlighted({ text, query }: { text: string; query: string }) {
+  const words = query
+    .split(/\s+/)
+    .filter((w) => w.length > 1)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (words.length === 0) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+  return (
+    <>
+      {parts.map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part))}
+    </>
   );
 }
