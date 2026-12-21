@@ -3723,3 +3723,86 @@ body {
   .task-empty { min-height: calc(100dvh - 360px); }
   .view-page .task-empty { min-height: calc(100dvh - 280px); }
 }
+
+/* ---------- Sign in: showcase panel beside the form ---------- */
+
+.auth.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  min-height: 100vh;
+  padding: 16px;
+}
+.auth-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 36px 40px 40px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  overflow: hidden;
+}
+.auth-showcase::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  bottom: -80px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  pointer-events: none;
+}
+.auth-brand { align-self: flex-start; font-size: 22px; font-weight: 650; }
+.auth-showcase .art-welcome { width: min(420px, 90%); margin: 0 auto; }
+.auth-showcase .art .i-blob { fill: var(--surface); opacity: 0.7; }
+.auth-pitch { position: relative; z-index: 1; max-width: 420px; }
+.auth-pitch h2 { margin: 0 0 8px; font-size: 28px; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; }
+.auth-pitch p { margin: 0; color: var(--muted); font-size: 16px; }
+.auth-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+.auth-form-side .card,
+.auth-form-side .auth-card {
+  width: 100%;
+  max-width: 400px !important;
+  padding: 0 !important;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 860px) {
+  .auth.auth-split {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 12px;
+  }
+  .auth-showcase {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px 18px 0;
+    border-radius: 20px;
+  }
+  .auth-showcase::after { display: none; }
+  .auth-showcase .art-welcome { order: 3; width: min(240px, 70%); margin: 0 auto -4px; }
+  .auth-pitch { display: none; }
+  .auth-form-side { padding: 0; margin-top: -18px; position: relative; z-index: 2; }
+  .auth-form-side .card,
+  .auth-form-side .auth-card {
+    max-width: none !important;
+    padding: 24px 20px 28px !important;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+}
