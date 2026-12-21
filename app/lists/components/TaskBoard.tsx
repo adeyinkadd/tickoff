@@ -1,0 +1,366 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronDown, Plus, Trash } from "lucide-react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { generateKeyBetween } from "fractional-indexing";
+import { api, plural } from "@/lib/api";
+import { buzz } from "@/lib/haptics";
+import TaskPanel from "./TaskPanel";
+import TaskRow, { DragHandle } from "./TaskRow";
+import { useToast } from "./Toaster";
+import type { BoardItem } from "./types";
+
+type Mode =
+  | { kind: "list"; listId: string }
+  | { kind: "view"; view: "all" | "important" | "planned" }
+  | { kind: "search" };
+
+const byPosition = (a: BoardItem, b: BoardItem) =>
+  a.position < b.position ? -1 : a.position > b.position ? 1 : a.created_at < b.created_at ? -1 : 1;
+
+export default function TaskBoard({
+  mode,
+  initialItems,
+  empty,
+  onCountsChange,
+}: {
+  mode: Mode;
+  initialItems: BoardItem[];
+  empty: React.ReactNode;
+  onCountsChange?: (open: number, done: number) => void;
+}) {
+  const toast = useToast();
+  const [items, setItems] = useState<BoardItem[]>(initialItems);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [text, setText] = useState("");
+  const [adding, setAdding] = useState(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  useEffect(() => setItems(initialItems), [initialItems]);
+
+  const isList = mode.kind === "list";
+  const open = useMemo(() => {
+    const list = items.filter((i) => !i.done);
+    return isList ? [...list].sort(byPosition) : list;
+  }, [items, isList]);
+  const done = useMemo(
+    () => items.filter((i) => i.done).sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")),
+    [items],
+  );
+
+  useEffect(() => onCountsChange?.(open.length, done.length), [open.length, done.length, onCountsChange]);
+
+  const replace = useCallback((updated: BoardItem) => {
+    setItems((current) => current.map((i) => (i.id === updated.id ? { ...i, ...updated, list_name: i.list_name } : i)));
+  }, []);
+
+  const local = useCallback((id: string, changes: Partial<BoardItem>) => {
+    setItems((current) => current.map((i) => (i.id === id ? { ...i, ...changes } : i)));
+  }, []);
+
+  /** Changes the screen first, then the server; puts it back if the server says no. */
+  const patch = useCallback(
+    async (id: string, changes: Partial<BoardItem>): Promise<boolean> => {
+      const before = itemsRef.current.find((i) => i.id === id);
+      if (!before) return false;
+      const optimistic: Partial<BoardItem> = { ...changes };
+      if (changes.done === true && !before.done) optimistic.completed_at = new Date().toISOString();
+      if (changes.done === false) optimistic.completed_at = null;
+      local(id, optimistic);
+      try {
+        const { item } = await api<{ item: BoardItem }>(`/api/items/${id}`, "PATCH", changes);
+        replace(item);
+        return true;
+      } catch (err) {
+        local(id, before);
+        toast((err as Error).message, { tone: "error" });
+        return false;
+      }
+    },
+    [local, replace, toast],
+  );
+
+  const toggle = useCallback(
+    (item: BoardItem) => {
+      const nowDone = !item.done;
+      if (nowDone) buzz([8, 40, 14]);
+      void patch(item.id, { done: nowDone }).then((ok) => {
+        if (ok && nowDone) toast(`Completed "${shorten(item.text)}"`, { undo: () => void patch(item.id, { done: false }) });
+      });
+    },
+    [patch, toast],
+  );
+
+  const remove = useCallback(
+    async (item: BoardItem) => {
+      const index = itemsRef.current.findIndex((i) => i.id === item.id);
+      setItems((current) => current.filter((i) => i.id !== item.id));
+      if (selectedId === item.id) setSelectedId(null);
+      buzz(20);
+      try {
+        await api(`/api/items/${item.id}`, "DELETE");
+        toast(`Deleted "${shorten(item.text)}"`, {
+          undo: async () => {
+            try {
+              const { item: restored } = await api<{ item: BoardItem }>(`/api/items/${item.id}/restore`, "POST");
+              setItems((current) => {
+                const next = [...current];
+                next.splice(Math.min(index, next.length), 0, { ...restored, list_name: item.list_name });
+                return next;
+              });
+            } catch (err) {
+              toast((err as Error).message, { tone: "error" });
+            }
+          },
+        });
+      } catch (err) {
+        setItems((current) => {
+          const next = [...current];
+          next.splice(Math.min(index, next.length), 0, item);
+          return next;
+        });
+        toast((err as Error).message, { tone: "error" });
+      }
+    },
+    [selectedId, toast],
+  );
+
+  async function add(event: React.FormEvent) {
+    event.preventDefault();
+    if (mode.kind !== "list") return;
+    const value = text.trim();
+    if (!value || adding) return;
+    setAdding(true);
+    setText("");
+    try {
+      const { item } = await api<{ item: BoardItem }>(`/api/lists/${mode.listId}/items`, "POST", { text: value });
+      setItems((current) => [...current, item]);
+    } catch (err) {
+      setText(value);
+      toast((err as Error).message, { tone: "error" });
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function clearCompleted() {
+    if (mode.kind !== "list") return;
+    const cleared = done;
+    setItems((current) => current.filter((i) => !i.done));
+    try {
+      const { ids } = await api<{ ids: string[] }>(`/api/lists/${mode.listId}/items?done=true`, "DELETE");
+      toast(`Cleared ${plural(ids.length, "completed task")}`, {
+        undo: async () => {
+          const restored = await Promise.all(
+            ids.map((id) => api<{ item: BoardItem }>(`/api/items/${id}/restore`, "POST").then((r) => r.item).catch(() => null)),
+          );
+          setItems((current) => [...current, ...restored.filter((i): i is BoardItem => Boolean(i))]);
+        },
+      });
+    } catch (err) {
+      setItems((current) => [...current, ...cleared]);
+      toast((err as Error).message, { tone: "error" });
+    }
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function onDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = open.findIndex((i) => i.id === active.id);
+    const to = open.findIndex((i) => i.id === over.id);
+    if (from < 0 || to < 0) return;
+    const without = open.filter((i) => i.id !== active.id);
+    const before = without[to - 1]?.position ?? null;
+    const after = without[to]?.position ?? null;
+    let position: string;
+    try {
+      position = generateKeyBetween(before, after);
+    } catch {
+      return;
+    }
+    buzz(8);
+    void patch(String(active.id), { position });
+  }
+
+  const selected = items.find((i) => i.id === selectedId) ?? null;
+  const showList = mode.kind !== "list";
+
+  const rowHandlers = (item: BoardItem) => ({
+    onToggle: () => toggle(item),
+    onStar: () => {
+      buzz(6);
+      void patch(item.id, { important: !item.important });
+    },
+    onOpen: () => setSelectedId(item.id),
+    onDelete: () => void remove(item),
+  });
+
+  const groups = useMemo(() => {
+    if (mode.kind !== "view" || mode.view !== "all") return null;
+    const map = new Map<string, BoardItem[]>();
+    for (const item of open) {
+      const key = item.list_name ?? "";
+      map.set(key, [...(map.get(key) ?? []), item]);
+    }
+    return [...map.entries()];
+  }, [mode, open]);
+
+  return (
+    <div className="board">
+      {mode.kind === "list" && (
+        <form className="task-input-form" onSubmit={add} noValidate>
+          <label htmlFor="new-item" className="visually-hidden">
+            New task
+          </label>
+          <Plus size={20} aria-hidden="true" />
+          <input
+            id="new-item"
+            placeholder="Add a task"
+            value={text}
+            maxLength={500}
+            autoComplete="off"
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button className="button primary" type="submit" disabled={adding || !text.trim()}>
+            Add task
+          </button>
+        </form>
+      )}
+
+      {items.length === 0 ? (
+        empty
+      ) : (
+        <>
+          {mode.kind === "list" ? (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+              <SortableContext items={open.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                <ul className="task-items" aria-label="Open tasks">
+                  {open.map((item) => (
+                    <SortableTask key={item.id} item={item} selected={item.id === selectedId} {...rowHandlers(item)} />
+                  ))}
+                </ul>
+              </SortableContext>
+            </DndContext>
+          ) : groups ? (
+            groups.map(([name, list]) => (
+              <section key={name} className="task-group">
+                <h2 className="group-title">{name}</h2>
+                <ul className="task-items">
+                  <AnimatePresence initial={false}>
+                    {list.map((item) => (
+                      <TaskRow key={item.id} item={item} selected={item.id === selectedId} {...rowHandlers(item)} />
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </section>
+            ))
+          ) : (
+            <ul className="task-items">
+              <AnimatePresence initial={false}>
+                {open.map((item) => (
+                  <TaskRow key={item.id} item={item} showList={showList} selected={item.id === selectedId} {...rowHandlers(item)} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+
+          {done.length > 0 && (
+            <section className="completed-group">
+              <div className="completed-head">
+                <button
+                  type="button"
+                  className="completed-toggle"
+                  aria-expanded={showCompleted}
+                  onClick={() => setShowCompleted((v) => !v)}
+                >
+                  <motion.span animate={{ rotate: showCompleted ? 0 : -90 }} className="chevron">
+                    <ChevronDown size={16} />
+                  </motion.span>
+                  Completed <span className="completed-count">{done.length}</span>
+                </button>
+                {mode.kind === "list" && (
+                  <button type="button" className="clear-button" onClick={clearCompleted}>
+                    <Trash size={15} /> Clear completed
+                  </button>
+                )}
+              </div>
+              <AnimatePresence initial={false}>
+                {showCompleted && (
+                  <motion.ul
+                    className="task-items"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                  >
+                    <AnimatePresence initial={false}>
+                      {done.map((item) => (
+                        <TaskRow key={item.id} item={item} showList={showList} selected={item.id === selectedId} {...rowHandlers(item)} />
+                      ))}
+                    </AnimatePresence>
+                  </motion.ul>
+                )}
+              </AnimatePresence>
+            </section>
+          )}
+        </>
+      )}
+
+      <AnimatePresence>
+        {selected && (
+          <TaskPanel
+            key={selected.id}
+            item={selected}
+            onClose={() => setSelectedId(null)}
+            onPatch={(changes) => patch(selected.id, changes)}
+            onLocal={(changes) => local(selected.id, changes)}
+            onDelete={() => void remove(selected)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function SortableTask(props: { item: BoardItem; selected: boolean } & Omit<React.ComponentProps<typeof TaskRow>, "item">) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.item.id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 5 : undefined,
+  };
+  return (
+    <TaskRow
+      {...props}
+      ref={setNodeRef}
+      style={style}
+      dragging={isDragging}
+      animateLayout={false}
+      dragHandle={<DragHandle {...attributes} {...listeners} />}
+    />
+  );
+}
+
+function shorten(text: string): string {
+  return text.length > 40 ? `${text.slice(0, 38)}...` : text;
+}
