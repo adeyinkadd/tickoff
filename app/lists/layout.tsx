@@ -10,7 +10,7 @@ import Preferences from "./components/Preferences";
 import Shortcuts from "./components/Shortcuts";
 import DueAlert from "./components/DueAlert";
 import LiveLogo from "./components/LiveLogo";
-import Splash from "./components/Splash";
+import Splash from "@/components/Splash";
 import Tour from "./components/Tour";
 
 export default async function ListsLayout({

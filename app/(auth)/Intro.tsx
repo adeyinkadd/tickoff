@@ -74,6 +74,14 @@ export default function Intro() {
 
   useEffect(() => {
     if (document.documentElement.dataset.intro !== "show") setOpen(false);
+    // The Back button on the sign-up and log-in forms brings the intro back.
+    const reopen = () => {
+      document.documentElement.dataset.intro = "show";
+      setStep(0);
+      setOpen(true);
+    };
+    window.addEventListener("tickoff:intro", reopen);
+    return () => window.removeEventListener("tickoff:intro", reopen);
   }, []);
 
   useEffect(() => {

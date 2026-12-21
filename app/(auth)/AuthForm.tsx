@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Mode = "login" | "signup";
@@ -80,6 +80,9 @@ export default function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
+      <button type="button" className="auth-back" onClick={() => window.dispatchEvent(new Event("tickoff:intro"))}>
+        <ChevronLeft size={17} aria-hidden="true" /> Back
+      </button>
       <div className="auth-heading">
         <h1>{signup ? "Create your account" : "Welcome back"}</h1>
 

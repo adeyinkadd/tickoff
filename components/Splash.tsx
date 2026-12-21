@@ -17,7 +17,7 @@ export default function Splash() {
     }
     sessionStorage.setItem(SEEN, "1");
     const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => setGone(true), quick ? 250 : 1250);
+    const t = setTimeout(() => setGone(true), quick ? 250 : 1600);
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;
