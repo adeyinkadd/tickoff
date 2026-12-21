@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PGLITE_DIR: memory://
+      EXPOSE_RESET_LINKS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

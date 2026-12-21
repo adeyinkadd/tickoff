@@ -24,6 +24,9 @@ export const PATCH = withUser<Context>(async (request, user, { params }) => {
 
 export const DELETE = withUser<Context>(async (_request, user, { params }) => {
   const { id } = await params;
-  if (!isUuid(id) || !(await deleteList(user.id, id))) return error(NOT_FOUND, 404);
+  if (!isUuid(id)) return error(NOT_FOUND, 404);
+  const result = await deleteList(user.id, id);
+  if (result === "missing") return error(NOT_FOUND, 404);
+  if (result === "forbidden") return error("Only the list's owner can delete it. You can leave it instead.", 403);
   return json({ ok: true });
 });

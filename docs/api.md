@@ -1,40 +1,48 @@
-# Tickoff API Contract
+# Tickoff API
 
 ## Conventions
-- Content-Type: `application/json` for request/response bodies.
-- Error format: `{"error": "plain message", "code": "short_code"}`
-- Auth & guards (all routes except `signup`, `login`, `forgot`, `reset`):
-  1. Same-site write check -> `403` (`forbidden_origin`)
-  2. Valid `HttpOnly` session cookie -> `401` (`unauthorized`)
-  3. List owner or `list_members` row -> `404` (`not_found`) if unauthorized (never leak existence)
-- No live cross-device sync; clients fetch fresh state on navigation.
+- JSON request and response bodies.
+- Errors: `{"error": "plain message"}` with the matching status code.
+- Guards on every route except signup, login, forgot and reset:
+  1. Writes from another site's page -> `403`
+  2. No valid session cookie -> `401`
+  3. Not the list's owner or a member -> `404`, so a list's existence never leaks
+- No live sync: each device loads fresh data when a page opens.
+- Dates are `YYYY-MM-DD`. Positions are fractional-indexing keys, sorted byte-wise.
 
 ## Auth
-- `POST /api/auth/signup` — `{email, password}` -> `201` (rate-limited)
-- `POST /api/auth/login` — `{email, password}` -> `200` + session cookie; 5 failures / 15 min per email or IP hash -> `429` with `retryAfter`
-- `POST /api/auth/logout` — revokes current session -> `200`
-- `POST /api/auth/forgot` [NEW] — `{email}` -> `200` uniform response; rate-limited; sends Resend reset link
-- `POST /api/auth/reset` [NEW] — `{token, password}` -> `200`; single-use, 30-min TTL, revokes all sessions
+- `POST /api/auth/signup` `{email, password}` -> `201` and a session cookie
+- `POST /api/auth/login` `{email, password}` -> `200` and a session cookie. After 5 failed tries for an email, or 20 from one network, within 15 minutes -> `429` with `retryAfter` in seconds
+- `POST /api/auth/logout` -> `200`, ends this session
+- `POST /api/auth/forgot` `{email}` -> `200` with the same message whether or not the account exists; emails a reset link through Resend. 3 per email and 10 per network every 15 minutes
+- `POST /api/auth/reset` `{token, password}` -> `200`. The link works once, for 30 minutes; a newer link replaces older ones; every session for the account ends
 
-## Lists & Sharing
-- `GET /api/lists` — owned + shared lists with open counts and `shared` flag
-- `POST /api/lists` — `{name}` -> `201`
-- `PATCH /api/lists/:id` — `{name}` -> `200` (owner or member)
-- `DELETE /api/lists/:id` — `200` (owner only; cascades items)
-- `POST /api/lists/:id/members` [NEW] — `{email}` -> `201` (owner only)
-- `DELETE /api/lists/:id/members/:userId` [NEW] — `200` (owner removes member, or member removes self; removed user immediately gets `404`)
+## Lists and sharing
+- `GET /api/lists` -> owned and shared lists, each with `open_count`, `item_count`, `is_owner`, `shared` and `owner_email`
+- `POST /api/lists` `{name}` -> `201`
+- `GET /api/lists/:id` -> one list
+- `PATCH /api/lists/:id` `{name}` -> `200` (owner or member)
+- `DELETE /api/lists/:id` -> `200` (owner only; a member gets `403`)
+- `GET /api/lists/:id/members` -> owner first, then members
+- `POST /api/lists/:id/members` `{email}` -> `201` (owner only). `404` when no account uses the email, `409` when already shared
+- `DELETE /api/lists/:id/members/:userId` -> `200`. The owner removes anyone; a member can remove themselves. A removed member gets `404` everywhere at once
 
-## Views, Tasks & Subtasks
-- `GET /api/views/:view` [NEW] — `all` (grouped by list in list order), `important`, or `planned` (due dates ascending, overdue first)
-- `GET /api/lists/:id/items` — items in `position` order with `subtask_count` (excludes `deleted_at IS NOT NULL`)
-- `POST /api/lists/:id/items` — `{text, due_date?, important?}` -> `201`
-- `PATCH /api/items/:id` — any of `{text, done, important, due_date, note, position}` -> `200` (sets/clears `completed_at`)
-- `DELETE /api/items/:id` — soft delete (`deleted_at = now()`) -> `200`
-- `POST /api/items/:id/restore` [NEW] — clears `deleted_at`, preserves `position` & subtasks -> `200`
-- `GET /api/items/:id/subtasks` [NEW] — ordered subtasks -> `200`
-- `POST /api/items/:id/subtasks` [NEW] — `{text}` -> `201`
-- `PATCH /api/subtasks/:id` [NEW] — `{text?, done?, position?}` -> `200`
-- `DELETE /api/subtasks/:id` [NEW] — `200`
+## Tasks
+- `GET /api/lists/:id/items` -> tasks in position order, each with `subtask_count` and `subtask_done_count`
+- `POST /api/lists/:id/items` `{text, important?, due_date?, note?}` -> `201`
+- `PATCH /api/items/:id` any of `{text, done, important, due_date, note, position}` -> `200`. Ticking sets `completed_at`, unticking clears it
+- `DELETE /api/items/:id` -> `200`, soft delete
+- `POST /api/items/:id/restore` -> `200`, brings a deleted task back with its subtasks
+- `DELETE /api/lists/:id/items?done=true` -> `{removed, ids}`, soft-deletes every done task so Undo can restore each id
 
-## Search
-- `GET /api/search?q=` [NEW] — requires 2+ chars; returns matching non-deleted items across owned/shared lists with `list_name`
+## Subtasks
+- `GET /api/items/:id/subtasks` -> in position order
+- `POST /api/items/:id/subtasks` `{text}` -> `201`
+- `PATCH /api/subtasks/:id` any of `{text, done, position}` -> `200`
+- `DELETE /api/subtasks/:id` -> `200`
+
+## Views and search
+- `GET /api/views/all` -> every task across the user's lists, in list order, each with `list_name`
+- `GET /api/views/important` -> starred tasks, open first
+- `GET /api/views/planned` -> tasks with a due date, open first, earliest date first
+- `GET /api/search?q=` -> up to 50 tasks whose text or note contains the words, across owned and shared lists. Needs 2 or more characters

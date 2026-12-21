@@ -43,6 +43,6 @@ export const DELETE = withUser<Context>(async (request, user, { params }) => {
   if (!isUuid(id) || new URL(request.url).searchParams.get("done") !== "true") {
     return error(NOT_FOUND, 404);
   }
-  const removed = await clearDone(user.id, id);
-  return removed === null ? error(NOT_FOUND, 404) : json({ removed });
+  const ids = await clearDone(user.id, id);
+  return ids === null ? error(NOT_FOUND, 404) : json({ removed: ids.length, ids });
 });

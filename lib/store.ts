@@ -7,6 +7,9 @@ export type List = {
   name: string;
   open_count: number;
   item_count: number;
+  is_owner: boolean;
+  shared: boolean;
+  owner_email: string;
   created_at: string;
 };
 
@@ -22,8 +25,11 @@ export type Item = {
   completed_at: string | null;
   deleted_at: string | null;
   subtask_count: number;
+  subtask_done_count: number;
   created_at: string;
 };
+
+export type ViewItem = Item & { list_name: string };
 
 export type Subtask = {
   id: string;
@@ -34,20 +40,36 @@ export type Subtask = {
   created_at: string;
 };
 
+export type Member = { user_id: string; email: string; role: "owner" | "member" };
+
+export type View = "all" | "important" | "planned";
+
+/** True when the user owns list `l` or is a member of it. $USER is replaced with the parameter. */
+function canAccess(listAlias: string, userParam: string): string {
+  return `(${listAlias}.user_id = ${userParam} OR EXISTS (
+    SELECT 1 FROM list_members m WHERE m.list_id = ${listAlias}.id AND m.user_id = ${userParam}))`;
+}
+
 const LIST_COLUMNS = `l.id, l.name, l.created_at,
   (count(i.id) FILTER (WHERE NOT i.done))::int AS open_count,
-  count(i.id)::int AS item_count`;
+  count(i.id)::int AS item_count,
+  (l.user_id = $1) AS is_owner,
+  (l.user_id <> $1 OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id)) AS shared,
+  (SELECT u.email FROM users u WHERE u.id = l.user_id) AS owner_email`;
 
 const ITEM_COLUMNS = `i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
   i.position, i.completed_at, i.deleted_at, i.created_at,
-  (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`;
+  (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count,
+  (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id AND s.done) AS subtask_done_count`;
+
+/* ---------- Lists ---------- */
 
 export function getLists(userId: string): Promise<List[]> {
   return query<List>(
     `SELECT ${LIST_COLUMNS}
        FROM lists l
        LEFT JOIN items i ON i.list_id = l.id AND i.deleted_at IS NULL
-      WHERE l.user_id = $1
+      WHERE ${canAccess("l", "$1")}
       GROUP BY l.id
       ORDER BY l.created_at, l.id`,
     [userId],
@@ -59,9 +81,9 @@ export async function getList(userId: string, listId: string): Promise<List | nu
     `SELECT ${LIST_COLUMNS}
        FROM lists l
        LEFT JOIN items i ON i.list_id = l.id AND i.deleted_at IS NULL
-      WHERE l.id = $1 AND l.user_id = $2
+      WHERE l.id = $2 AND ${canAccess("l", "$1")}
       GROUP BY l.id`,
-    [listId, userId],
+    [userId, listId],
   );
   return list ?? null;
 }
@@ -69,25 +91,83 @@ export async function getList(userId: string, listId: string): Promise<List | nu
 export async function createList(userId: string, name: string): Promise<List> {
   const [list] = await query<List>(
     `INSERT INTO lists (user_id, name) VALUES ($1, $2)
-     RETURNING id, name, created_at, 0 AS open_count, 0 AS item_count`,
+     RETURNING id, name, created_at, 0 AS open_count, 0 AS item_count,
+               true AS is_owner, false AS shared,
+               (SELECT email FROM users WHERE id = $1) AS owner_email`,
     [userId, name],
   );
   return list;
 }
 
 export async function renameList(userId: string, listId: string, name: string): Promise<boolean> {
-  const rows = await query("UPDATE lists SET name = $3 WHERE id = $1 AND user_id = $2 RETURNING id", [
-    listId,
-    userId,
-    name,
-  ]);
+  const rows = await query(
+    `UPDATE lists l SET name = $3 WHERE l.id = $2 AND ${canAccess("l", "$1")} RETURNING l.id`,
+    [userId, listId, name],
+  );
   return rows.length > 0;
 }
 
-export async function deleteList(userId: string, listId: string): Promise<boolean> {
-  const rows = await query("DELETE FROM lists WHERE id = $1 AND user_id = $2 RETURNING id", [listId, userId]);
-  return rows.length > 0;
+/** Only the owner can delete a list. Returns "forbidden" when a member tries. */
+export async function deleteList(userId: string, listId: string): Promise<"deleted" | "forbidden" | "missing"> {
+  const list = await getList(userId, listId);
+  if (!list) return "missing";
+  if (!list.is_owner) return "forbidden";
+  await query("DELETE FROM lists WHERE id = $1 AND user_id = $2", [listId, userId]);
+  return "deleted";
 }
+
+/* ---------- Sharing ---------- */
+
+export async function getMembers(userId: string, listId: string): Promise<Member[] | null> {
+  if (!(await getList(userId, listId))) return null;
+  return query<Member>(
+    `SELECT u.id AS user_id, u.email, 'owner' AS role
+       FROM lists l JOIN users u ON u.id = l.user_id
+      WHERE l.id = $1
+     UNION ALL
+     SELECT u.id, u.email, 'member'
+       FROM list_members m JOIN users u ON u.id = m.user_id
+      WHERE m.list_id = $1
+     ORDER BY role DESC, email`,
+    [listId],
+  );
+}
+
+export type AddMemberResult =
+  | { ok: true; member: Member }
+  | { ok: false; reason: "missing" | "forbidden" | "no_account" | "self" | "already" };
+
+export async function addMember(userId: string, listId: string, email: string): Promise<AddMemberResult> {
+  const list = await getList(userId, listId);
+  if (!list) return { ok: false, reason: "missing" };
+  if (!list.is_owner) return { ok: false, reason: "forbidden" };
+
+  const [invitee] = await query<{ id: string; email: string }>("SELECT id, email FROM users WHERE email = $1", [email]);
+  if (!invitee) return { ok: false, reason: "no_account" };
+  if (invitee.id === userId) return { ok: false, reason: "self" };
+
+  const rows = await query(
+    `INSERT INTO list_members (list_id, user_id, invited_by) VALUES ($1, $2, $3)
+     ON CONFLICT (list_id, user_id) DO NOTHING RETURNING user_id`,
+    [listId, invitee.id, userId],
+  );
+  if (rows.length === 0) return { ok: false, reason: "already" };
+  return { ok: true, member: { user_id: invitee.id, email: invitee.email, role: "member" } };
+}
+
+/** The owner can remove anyone; a member can remove only themselves. */
+export async function removeMember(userId: string, listId: string, memberId: string): Promise<"removed" | "forbidden" | "missing"> {
+  const list = await getList(userId, listId);
+  if (!list) return "missing";
+  if (!list.is_owner && memberId !== userId) return "forbidden";
+  const rows = await query("DELETE FROM list_members WHERE list_id = $1 AND user_id = $2 RETURNING user_id", [
+    listId,
+    memberId,
+  ]);
+  return rows.length > 0 ? "removed" : "missing";
+}
+
+/* ---------- Items ---------- */
 
 export async function getItems(userId: string, listId: string): Promise<Item[] | null> {
   if (!(await getList(userId, listId))) return null;
@@ -98,6 +178,51 @@ export async function getItems(userId: string, listId: string): Promise<Item[] |
       ORDER BY i.position COLLATE "C" ASC, i.created_at ASC, i.id ASC`,
     [listId],
   );
+}
+
+export async function getView(userId: string, view: View): Promise<ViewItem[]> {
+  const filter =
+    view === "important" ? "AND i.important" : view === "planned" ? "AND i.due_date IS NOT NULL" : "";
+  const order =
+    view === "planned"
+      ? `i.done ASC, i.due_date ASC, l.created_at, i.position COLLATE "C"`
+      : view === "important"
+        ? `i.done ASC, l.created_at, i.position COLLATE "C"`
+        : `l.created_at, l.id, i.position COLLATE "C", i.created_at`;
+  return query<ViewItem>(
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name
+       FROM items i JOIN lists l ON l.id = i.list_id
+      WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")} ${filter}
+      ORDER BY ${order}, i.id`,
+    [userId],
+  );
+}
+
+export async function searchItems(userId: string, text: string): Promise<ViewItem[]> {
+  const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return query<ViewItem>(
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name
+       FROM items i JOIN lists l ON l.id = i.list_id
+      WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")}
+        AND (i.text ILIKE $2 OR i.note ILIKE $2)
+      ORDER BY i.done ASC, l.created_at, i.position COLLATE "C", i.id
+      LIMIT 50`,
+    [userId, pattern],
+  );
+}
+
+async function accessibleItem(userId: string, itemId: string, deleted: boolean): Promise<boolean> {
+  const rows = await query(
+    `SELECT i.id FROM items i JOIN lists l ON l.id = i.list_id
+      WHERE i.id = $2 AND i.deleted_at IS ${deleted ? "NOT NULL" : "NULL"} AND ${canAccess("l", "$1")}`,
+    [userId, itemId],
+  );
+  return rows.length > 0;
+}
+
+async function itemById(itemId: string): Promise<Item | null> {
+  const [item] = await query<Item>(`SELECT ${ITEM_COLUMNS} FROM items i WHERE i.id = $1`, [itemId]);
+  return item ?? null;
 }
 
 export async function addItem(
@@ -117,21 +242,12 @@ export async function addItem(
   );
   const position = generateKeyBetween(last?.position ?? null, null);
 
-  const [item] = await query<Item>(
+  const [row] = await query<{ id: string }>(
     `INSERT INTO items (list_id, text, important, due_date, note, position)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING id, list_id, text, done, important, due_date::text AS due_date, note, position,
-               completed_at, deleted_at, created_at, 0 AS subtask_count`,
-    [
-      listId,
-      text,
-      options.important ?? false,
-      options.due_date ?? null,
-      options.note ?? null,
-      position,
-    ],
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [listId, text, options.important ?? false, options.due_date ?? null, options.note ?? null, position],
   );
-  return item ?? null;
+  return itemById(row.id);
 }
 
 export async function updateItem(
@@ -146,32 +262,28 @@ export async function updateItem(
     position?: string;
   },
 ): Promise<Item | null> {
+  if (!(await accessibleItem(userId, itemId, false))) return null;
   const hasDueDate = Object.prototype.hasOwnProperty.call(changes, "due_date");
   const hasNote = Object.prototype.hasOwnProperty.call(changes, "note");
 
-  const [item] = await query<Item>(
+  await query(
     `UPDATE items i
-        SET text = COALESCE($3::text, i.text),
-            done = COALESCE($4::boolean, i.done),
-            important = COALESCE($5::boolean, i.important),
-            due_date = CASE WHEN $6::boolean THEN $7::date ELSE i.due_date END,
-            note = CASE WHEN $8::boolean THEN $9::text ELSE i.note END,
-            position = COALESCE($10::text, i.position),
+        SET text = COALESCE($2::text, i.text),
+            done = COALESCE($3::boolean, i.done),
+            important = COALESCE($4::boolean, i.important),
+            due_date = CASE WHEN $5::boolean THEN $6::date ELSE i.due_date END,
+            note = CASE WHEN $7::boolean THEN $8::text ELSE i.note END,
+            position = COALESCE($9::text, i.position),
             completed_at = CASE
-              WHEN $4::boolean IS NULL THEN i.completed_at
-              WHEN $4::boolean = true AND NOT i.done THEN now()
-              WHEN $4::boolean = false THEN NULL
+              WHEN $3::boolean IS NULL THEN i.completed_at
+              WHEN $3::boolean = true AND NOT i.done THEN now()
+              WHEN $3::boolean = false THEN NULL
               ELSE i.completed_at
             END,
             updated_at = now()
-       FROM lists l
-      WHERE i.id = $1 AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NULL
-     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
-               i.position, i.completed_at, i.deleted_at, i.created_at,
-               (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`,
+      WHERE i.id = $1`,
     [
       itemId,
-      userId,
       changes.text ?? null,
       changes.done ?? null,
       changes.important ?? null,
@@ -182,56 +294,49 @@ export async function updateItem(
       changes.position ?? null,
     ],
   );
-  return item ?? null;
+  return itemById(itemId);
 }
 
 export async function deleteItem(userId: string, itemId: string): Promise<boolean> {
-  const rows = await query(
-    `UPDATE items i
-        SET deleted_at = now(), updated_at = now()
-       FROM lists l
-      WHERE i.id = $1 AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NULL
-     RETURNING i.id`,
-    [itemId, userId],
-  );
-  return rows.length > 0;
+  if (!(await accessibleItem(userId, itemId, false))) return false;
+  await query("UPDATE items SET deleted_at = now(), updated_at = now() WHERE id = $1", [itemId]);
+  return true;
 }
 
 export async function restoreItem(userId: string, itemId: string): Promise<Item | null> {
-  const [item] = await query<Item>(
-    `UPDATE items i
-        SET deleted_at = NULL, updated_at = now()
-       FROM lists l
-      WHERE i.id = $1 AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NOT NULL
-     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
-               i.position, i.completed_at, i.deleted_at, i.created_at,
-               (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`,
-    [itemId, userId],
-  );
-  return item ?? null;
+  if (!(await accessibleItem(userId, itemId, true))) return null;
+  await query("UPDATE items SET deleted_at = NULL, updated_at = now() WHERE id = $1", [itemId]);
+  return itemById(itemId);
 }
 
-export async function clearDone(userId: string, listId: string): Promise<number | null> {
+/** Soft-deletes every done item in a list and returns their ids, so the screen can offer Undo. */
+export async function clearDone(userId: string, listId: string): Promise<string[] | null> {
   if (!(await getList(userId, listId))) return null;
-  const rows = await query(
+  const rows = await query<{ id: string }>(
     `UPDATE items
         SET deleted_at = now(), updated_at = now()
       WHERE list_id = $1 AND done AND deleted_at IS NULL
      RETURNING id`,
     [listId],
   );
-  return rows.length;
+  return rows.map((row) => row.id);
+}
+
+/* ---------- Subtasks ---------- */
+
+async function subtaskItemAccessible(userId: string, subtaskId: string): Promise<boolean> {
+  const rows = await query(
+    `SELECT s.id FROM subtasks s
+       JOIN items i ON i.id = s.item_id AND i.deleted_at IS NULL
+       JOIN lists l ON l.id = i.list_id
+      WHERE s.id = $2 AND ${canAccess("l", "$1")}`,
+    [userId, subtaskId],
+  );
+  return rows.length > 0;
 }
 
 export async function getSubtasks(userId: string, itemId: string): Promise<Subtask[] | null> {
-  const [owner] = await query<{ id: string }>(
-    `SELECT i.id FROM items i
-       JOIN lists l ON l.id = i.list_id
-      WHERE i.id = $1 AND l.user_id = $2 AND i.deleted_at IS NULL`,
-    [itemId, userId],
-  );
-  if (!owner) return null;
-
+  if (!(await accessibleItem(userId, itemId, false))) return null;
   return query<Subtask>(
     `SELECT id, item_id, text, done, position, created_at
        FROM subtasks
@@ -242,13 +347,7 @@ export async function getSubtasks(userId: string, itemId: string): Promise<Subta
 }
 
 export async function addSubtask(userId: string, itemId: string, text: string): Promise<Subtask | null> {
-  const [owner] = await query<{ id: string }>(
-    `SELECT i.id FROM items i
-       JOIN lists l ON l.id = i.list_id
-      WHERE i.id = $1 AND l.user_id = $2 AND i.deleted_at IS NULL`,
-    [itemId, userId],
-  );
-  if (!owner) return null;
+  if (!(await accessibleItem(userId, itemId, false))) return null;
 
   const [last] = await query<{ position: string }>(
     `SELECT position FROM subtasks
@@ -273,27 +372,21 @@ export async function updateSubtask(
   subtaskId: string,
   changes: { text?: string; done?: boolean; position?: string },
 ): Promise<Subtask | null> {
+  if (!(await subtaskItemAccessible(userId, subtaskId))) return null;
   const [subtask] = await query<Subtask>(
     `UPDATE subtasks s
-        SET text = COALESCE($3::text, s.text),
-            done = COALESCE($4::boolean, s.done),
-            position = COALESCE($5::text, s.position)
-       FROM items i
-       JOIN lists l ON l.id = i.list_id
-      WHERE s.id = $1 AND s.item_id = i.id AND l.user_id = $2 AND i.deleted_at IS NULL
+        SET text = COALESCE($2::text, s.text),
+            done = COALESCE($3::boolean, s.done),
+            position = COALESCE($4::text, s.position)
+      WHERE s.id = $1
      RETURNING s.id, s.item_id, s.text, s.done, s.position, s.created_at`,
-    [subtaskId, userId, changes.text ?? null, changes.done ?? null, changes.position ?? null],
+    [subtaskId, changes.text ?? null, changes.done ?? null, changes.position ?? null],
   );
   return subtask ?? null;
 }
 
 export async function deleteSubtask(userId: string, subtaskId: string): Promise<boolean> {
-  const rows = await query(
-    `DELETE FROM subtasks s
-       USING items i, lists l
-      WHERE s.id = $1 AND s.item_id = i.id AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NULL
-     RETURNING s.id`,
-    [subtaskId, userId],
-  );
-  return rows.length > 0;
+  if (!(await subtaskItemAccessible(userId, subtaskId))) return false;
+  await query("DELETE FROM subtasks WHERE id = $1", [subtaskId]);
+  return true;
 }
