@@ -11,10 +11,10 @@ import {
   Check,
   X,
   ArrowUpRight,
-  Sparkles,
 } from "lucide-react";
 
 import { api, plural } from "@/lib/api";
+import { EmptyListArt } from "@/components/Art";
 import type { List } from "@/lib/store";
 
 export default function ListsView({ initialLists }: { initialLists: List[] }) {
@@ -107,9 +107,7 @@ export default function ListsView({ initialLists }: { initialLists: List[] }) {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="empty-icon">
-            <Sparkles size={30} />
-          </div>
+          <EmptyListArt className="art-lg" />
 
           <h2>Your workspace is empty</h2>
 

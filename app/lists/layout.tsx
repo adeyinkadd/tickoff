@@ -7,6 +7,8 @@ import LogoutButton from "./LogoutButton";
 import SidebarNav from "./SidebarNav";
 import Toaster from "./components/Toaster";
 import MobileSearch from "./components/MobileSearch";
+import Preferences from "./components/Preferences";
+import Shortcuts from "./components/Shortcuts";
 
 export default async function ListsLayout({
   children,
@@ -43,6 +45,7 @@ export default async function ListsLayout({
             </div>
           </div>
 
+          <Preferences />
           <LogoutButton />
         </div>
       </aside>
@@ -56,6 +59,7 @@ export default async function ListsLayout({
 
           <div className="mobile-account">
             <MobileSearch />
+            <Preferences compact />
             <span className="mobile-avatar">
               {user.email.charAt(0).toUpperCase()}
             </span>
@@ -65,6 +69,7 @@ export default async function ListsLayout({
 
         <main className="page dashboard-content">
           <Toaster>{children}</Toaster>
+          <Shortcuts />
         </main>
 
         <nav className="mobile-bottom-nav" aria-label="Mobile navigation">

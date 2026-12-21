@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
+import { EmptyListArt } from "@/components/Art";
 import { plural } from "@/lib/api";
 import ShareDialog from "../components/ShareDialog";
 import TaskBoard from "../components/TaskBoard";
@@ -75,9 +76,7 @@ export default function ListView({ list, initialItems }: { list: List; initialIt
         onCountsChange={onCounts}
         empty={
           <div className="task-empty">
-            <div className="empty-icon">
-              <Sparkles size={28} />
-            </div>
+            <EmptyListArt className="art-lg" />
             <h2>Nothing on your list yet</h2>
             <p className="muted">Add your first task above and start getting things done.</p>
           </div>

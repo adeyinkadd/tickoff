@@ -203,6 +203,44 @@ export default function TaskBoard({
     void patch(String(active.id), { position });
   }
 
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  // Laptop shortcuts: arrows move between tasks, Space ticks, Delete removes with Undo.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (selectedId || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const board = boardRef.current;
+      if (!board) return;
+      const rows = Array.from(board.querySelectorAll<HTMLButtonElement>("[data-task-id] .task-open"));
+      if (rows.length === 0) return;
+      const current = target?.closest<HTMLElement>("[data-task-id]");
+      const index = current ? rows.findIndex((r) => current.contains(r)) : -1;
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? Math.min(index + 1, rows.length - 1) : Math.max(index - 1, 0);
+        rows[index < 0 ? 0 : next]?.focus();
+        return;
+      }
+      if (!current) return;
+      const item = itemsRef.current.find((i) => i.id === current.dataset.taskId);
+      if (!item) return;
+      if (event.key === " " && !target?.classList.contains("task-checkbox")) {
+        event.preventDefault();
+        toggle(item);
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        const focusNext = rows[index + 1] ?? rows[index - 1];
+        void remove(item);
+        setTimeout(() => focusNext?.focus(), 50);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId, toggle, remove]);
+
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const showList = mode.kind !== "list";
 
@@ -227,7 +265,7 @@ export default function TaskBoard({
   }, [mode, open]);
 
   return (
-    <div className="board">
+    <div className="board" ref={boardRef}>
       {mode.kind === "list" && (
         <form className="task-input-form" onSubmit={add} noValidate>
           <label htmlFor="new-item" className="visually-hidden">

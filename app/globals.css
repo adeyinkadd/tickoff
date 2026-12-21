@@ -22,7 +22,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+:root:not([data-theme="light"]) {
     --bg: #141513;
     --surface: #1d1f1c;
     --text: #ecebe6;
@@ -43,6 +43,28 @@
     color-scheme: dark;
   }
 }
+
+:root[data-theme="dark"] {
+    --bg: #141513;
+    --surface: #1d1f1c;
+    --text: #ecebe6;
+    --muted: #a2a49c;
+    --border: #33362f;
+
+    --accent: #3fae78;
+    --accent-hover: #4fc289;
+    --accent-soft: #1e3328;
+
+    --danger: #ff8a80;
+    --danger-soft: #3a1f1c;
+
+    --focus: #7aa7ff;
+
+    --shadow: none;
+
+    color-scheme: dark;
+  }
+
 
 * {
   box-sizing: border-box;
@@ -1470,11 +1492,17 @@ label {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+:root:not([data-theme="light"]) {
     --star: #f2b84b;
     --overdue: #ff8f7a;
   }
 }
+
+:root[data-theme="dark"] {
+    --star: #f2b84b;
+    --overdue: #ff8f7a;
+  }
+
 
 .board {
   display: flex;
@@ -1738,16 +1766,27 @@ label {
 }
 
 @media (prefers-color-scheme: dark) {
-  .toast {
+:root:not([data-theme="light"]) .toast {
     background: #ecebe6;
     color: #1c1d1a;
   }
 
-  .toast-undo {
+:root:not([data-theme="light"]) .toast-undo {
     background: rgba(0, 0, 0, 0.08);
     color: #1f7a4d;
   }
 }
+
+:root[data-theme="dark"] .toast {
+    background: #ecebe6;
+    color: #1c1d1a;
+  }
+
+:root[data-theme="dark"] .toast-undo {
+    background: rgba(0, 0, 0, 0.08);
+    color: #1f7a4d;
+  }
+
 
 /* ---------- Side panel (laptop) and sheet (phone) ---------- */
 
@@ -2299,4 +2338,238 @@ label {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Illustrations ---------- */
+
+.art {
+  display: block;
+  width: 180px;
+  height: auto;
+  margin: 0 auto 8px;
+}
+
+.art-lg {
+  width: min(220px, 70vw);
+}
+
+.art-welcome {
+  width: min(260px, 70vw);
+  margin: 4px auto 18px;
+}
+
+.art .a-paper {
+  fill: var(--surface);
+}
+
+.art .a-fill {
+  fill: var(--accent-soft);
+}
+
+.art .a-glass {
+  fill: color-mix(in srgb, var(--accent-soft) 70%, transparent);
+}
+
+.art .a-edge {
+  stroke: var(--border);
+}
+
+.art .a-stroke {
+  stroke: var(--accent);
+}
+
+.art .a-line {
+  stroke: var(--border);
+}
+
+.art .a-accent-line {
+  stroke: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.art .a-ink {
+  stroke: var(--text);
+}
+
+.art .a-ink-soft {
+  stroke: var(--muted);
+  opacity: 0.6;
+}
+
+.art .a-shadow {
+  fill: var(--border);
+  opacity: 0.55;
+}
+
+/* ---------- Swipe on phones ---------- */
+
+.task-row .task-item-main {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.swipe-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.swipe-done {
+  justify-content: flex-start;
+  background: var(--accent);
+  color: #fff;
+}
+
+.swipe-delete {
+  justify-content: flex-end;
+  background: var(--danger);
+  color: #fff;
+}
+
+/* ---------- Settings menu and shortcuts ---------- */
+
+.prefs {
+  position: relative;
+}
+
+.prefs-trigger {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.prefs-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 45;
+  width: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 40px rgba(20, 20, 15, 0.18);
+}
+
+.prefs.compact .prefs-pop {
+  left: auto;
+  right: 0;
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+.prefs-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.segmented button.on {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.prefs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.prefs-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prefs-row input[type="checkbox"] {
+  width: 38px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.prefs-hint {
+  margin: -6px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.shortcut-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shortcut-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shortcut-list dd {
+  margin: 0;
+  color: var(--muted);
+  text-align: right;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { forwardRef } from "react";
-import { motion } from "framer-motion";
+import { forwardRef, useEffect, useState } from "react";
+import { motion, useMotionValue, useTransform } from "framer-motion";
 import { Calendar, Check, GripVertical, ListChecks, StickyNote, Star, Trash2 } from "lucide-react";
 import { dueLabel, isOverdue } from "@/lib/dates";
+import { buzz } from "@/lib/haptics";
 import type { BoardItem } from "./types";
 
 type Props = {
@@ -26,6 +27,11 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
   ref,
 ) {
   const overdue = isOverdue(item.due_date, item.done);
+  const touch = useCoarsePointer();
+  const x = useMotionValue(0);
+  const doneHint = useTransform(x, [0, 90], [0, 1]);
+  const deleteHint = useTransform(x, [-90, 0], [1, 0]);
+  const [armed, setArmed] = useState<"done" | "delete" | null>(null);
   const hasMeta = showList || item.due_date || item.subtask_count > 0 || item.note;
 
   return (
@@ -41,7 +47,37 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
       exit={animateLayout ? { opacity: 0, x: -24, height: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 } : undefined}
       transition={{ type: "spring", stiffness: 500, damping: 38 }}
     >
-      <div className="task-item-main">
+      {touch && (
+        <>
+          <motion.span className="swipe-hint swipe-done" style={{ opacity: doneHint }} aria-hidden="true">
+            <Check size={18} strokeWidth={3} /> {item.done ? "Not done" : "Done"}
+          </motion.span>
+          <motion.span className="swipe-hint swipe-delete" style={{ opacity: deleteHint }} aria-hidden="true">
+            Delete <Trash2 size={17} />
+          </motion.span>
+        </>
+      )}
+      <motion.div
+        className="task-item-main"
+        style={touch ? { x } : undefined}
+        drag={touch && !dragging ? "x" : false}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.55}
+        dragSnapToOrigin
+        onDrag={(_e, info) => {
+          const next = info.offset.x > 90 ? "done" : info.offset.x < -90 ? "delete" : null;
+          if (next !== armed) {
+            if (next) buzz(8);
+            setArmed(next);
+          }
+        }}
+        onDragEnd={(_e, info) => {
+          setArmed(null);
+          if (info.offset.x > 90) onToggle();
+          else if (info.offset.x < -90) onDelete();
+        }}
+      >
         {dragHandle}
         <motion.button
           className={`task-checkbox${item.done ? " checked" : ""}`}
@@ -111,12 +147,25 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
             <Trash2 size={16} />
           </button>
         </div>
-      </div>
+      </motion.div>
     </motion.li>
   );
 });
 
 export default TaskRow;
+
+/** True on phones and tablets, where rows can be swiped. */
+function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    setCoarse(query.matches);
+    const onChange = () => setCoarse(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return coarse;
+}
 
 export function DragHandle(props: React.HTMLAttributes<HTMLButtonElement>) {
   return (
