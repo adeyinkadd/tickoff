@@ -83,7 +83,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign up. With no `DATABASE_URL` set, data is kept in a local Postgres (PGlite) under `.data/`. Without `RESEND_API_KEY`, reset links are printed in the terminal instead of emailed.
+Open http://localhost:3000 and sign up. With no `DATABASE_URL` set, data is kept in a local Postgres (PGlite) under `.data/`. Without email settings, reset links are printed in the terminal instead of emailed.
 
 To create the test account locally, leave the dev server running and, in a second terminal:
 
@@ -107,7 +107,7 @@ They cover sign-up, login, logout and the login limit, password reset, every lis
 
 1. Import the repository into Vercel as a new project. No settings need changing.
 2. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL`.
-3. To email reset links, add `RESEND_API_KEY` with a key from Resend.
+3. To email reset links, add `GMAIL_USER` (a Gmail address) and `GMAIL_APP_PASSWORD` (a Google app password for it). Emails go out from that address with "Tickoff" as the sender name. `RESEND_API_KEY` also works, but Resend's test address only delivers to your own Resend inbox.
 4. Redeploy. Then create the test account on the live site:
 
 ```bash
@@ -151,7 +151,7 @@ docs/api.md        every API route and its responses
 
 ## Known issues
 
-- Reset emails go out from Resend's shared test address, which only delivers to the inbox of the Resend account owner. Sending to anyone needs a domain of our own verified in Resend, and a free vercel.app address can't be verified.
+- Reset emails come from a Gmail address with "Tickoff" as the sender name, since a free vercel.app address can't be verified for a mail service. Gmail caps how many emails a free account can send each day.
 - iPhones give a light tap instead of a vibration (Safari 18 and later), and only show alerts once Tickoff is added to the home screen.
 
 ## Team 53
