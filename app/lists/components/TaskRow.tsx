@@ -98,9 +98,12 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
             <path d="M6.5 12.5l3.6 3.6 7.4-8" />
           </svg>
           {justTicked && (
-            <span className="tick-burst" aria-hidden="true">
-              <i /><i /><i /><i /><i /><i />
-            </span>
+            <>
+              <span className="tick-ring" aria-hidden="true" />
+              <span className="tick-burst" aria-hidden="true">
+                <i /><i /><i /><i /><i /><i /><i /><i />
+              </span>
+            </>
           )}
         </motion.button>
 
