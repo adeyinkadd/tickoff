@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { WelcomeArt } from "@/components/Art";
 import { Logo } from "@/components/Logo";
+import Intro from "./Intro";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   if (await getCurrentUser()) redirect("/lists");
@@ -18,6 +19,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
       </section>
       <section className="auth-form-side">{children}</section>
+      <Intro />
     </main>
   );
 }

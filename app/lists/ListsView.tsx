@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { api, plural } from "@/lib/api";
 import { EmptyListArt } from "@/components/Art";
 import { announceListChange, colorClass } from "@/lib/listStyle";
@@ -133,7 +133,7 @@ function ListRow({
   onChanged: (list: List) => void;
   onDeleted: () => void;
 }) {
-  const [mode, setMode] = useState<"view" | "rename" | "confirm">("view");
+  const [mode, setMode] = useState<"view" | "rename" | "confirm" | "menu">("view");
   const [draft, setDraft] = useState(list.name);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -246,11 +246,45 @@ function ListRow({
               <Trash2 size={16} />
             </button>
           </div>
+          <button
+            className="row-icon list-row-more"
+            type="button"
+            onClick={() => setMode(mode === "menu" ? "view" : "menu")}
+            aria-label={`More for ${list.name}`}
+            aria-expanded={mode === "menu"}
+          >
+            <MoreHorizontal size={18} />
+          </button>
           <ChevronRight size={18} className="list-row-chevron" aria-hidden="true" />
         </div>
       )}
 
       <AnimatePresence>
+        {mode === "menu" && (
+          <motion.div
+            className="row-confirm"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            <div className="row-confirm-inner row-menu">
+              <button
+                className="button ghost small"
+                type="button"
+                onClick={() => {
+                  setDraft(list.name);
+                  setMode("rename");
+                }}
+              >
+                <Pencil size={15} /> Rename
+              </button>
+              <button className="button ghost small danger-text" type="button" onClick={() => setMode("confirm")}>
+                <Trash2 size={15} /> {list.is_owner ? "Delete" : "Leave"}
+              </button>
+            </div>
+          </motion.div>
+        )}
         {mode === "confirm" && (
           <motion.div
             className="row-confirm"
