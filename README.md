@@ -1,6 +1,6 @@
 # Tickoff
 
-A to-do list web app with user accounts. Sign up, make lists, add items and tick them off. Your lists are stored on the server, so they look the same on every browser and device you log in from.
+A to-do list web app with user accounts. Sign up, make lists, add tasks and tick them off. Your lists live on the server, so they look the same on every browser and device you log in from.
 
 Built by Team 53 for the ATF AI Challenge (Cohort 2) warm-up exercise.
 
@@ -12,30 +12,38 @@ Built by Team 53 for the ATF AI Challenge (Cohort 2) warm-up exercise.
 | --- | --- |
 | `judge@tickoff.test` | `Team53-warmup` |
 
-It holds two lists with a mix of done and open items.
+It holds three lists (Team 53 launch week, Groceries and School) with open and done tasks, due dates, starred tasks, a note and subtasks.
 
 ## What it does
 
 **Accounts**
-- Sign up with an email and password, log in and log out.
-- The session lasts 30 days, through page refreshes, until you log out.
+- Sign up with an email and password, log in and log out. A session lasts 30 days, through page refreshes, until you log out.
+- Forgot your password? Tickoff emails a reset link that works once, for 30 minutes. Resetting signs out every other device.
+- Repeated wrong passwords are slowed down: 5 tries per email, or 20 per network, every 15 minutes.
 - Signed-out visitors who open any list page are sent to the login page.
-- Clear messages for empty fields, a password that is too short, an email that already has an account, and a wrong email or password.
+- Clear messages for empty fields, a short password, an email that already has an account, and a wrong email or password.
 
 **Lists**
-- Create, rename and delete lists. Deleting asks you to confirm first.
-- Each list shows how many of its items are open.
-- You only ever see your own lists.
+- Create, rename and delete lists. Deleting asks first and says how many tasks go with it.
+- Give each list an emoji and one of eight colours.
+- Share a list with another Tickoff user by email. Both of you can add, edit and tick tasks; only the owner can delete the list or remove people.
+- Each list shows how many tasks are still open.
 
-**Items**
-- Add items, edit their text, tick them done and untick them.
-- Done items are struck through and move below the open ones.
-- Delete single items, or clear every done item at once.
-- Filter a list by All, Open or Done.
+**Tasks**
+- Add, edit, tick and untick tasks. Ticking plays a short animation and, on phones, a small vibration. Clearing the last task in a list sets off a celebration.
+- Star important tasks, set a due date (Today, Tomorrow, Next Monday or any date), add a note and break a task into subtasks.
+- Drag tasks to reorder them. Done tasks move into a Completed section you can fold away or clear.
+- Delete a task and Undo it from the message that appears.
+- On phones, swipe a task right to tick it or left to delete it.
+
+**Views and search**
+- All tasks, Important and Planned show tasks from every list in one place.
+- Search finds tasks by their text or note and marks the matching words.
 
 **Also**
-- Works on phones and desktops, and follows the device's light or dark mode.
-- Every control works from the keyboard and has a label for screen readers. Press Enter to save an edit and Escape to cancel it.
+- Works on phones and laptops. Light, dark or follow the device, from the account menu.
+- Keyboard shortcuts on a laptop: press `?` to see them all, `Ctrl` or `Cmd` + `K` to search.
+- Every control works from the keyboard and has a label for screen readers. Anyone with reduced motion turned on gets the app without animations.
 - Automated tests run on every push (GitHub Actions).
 
 ## Stack and hosting
@@ -46,6 +54,8 @@ It holds two lists with a mix of done and open items.
 | Database | PostgreSQL ([Neon](https://neon.com) in production, through the Vercel Marketplace) |
 | Local database | [PGlite](https://pglite.dev), Postgres compiled to WebAssembly, so no database install is needed to run it locally |
 | Auth | Built in: bcrypt password hashes and database-backed sessions in an HttpOnly cookie |
+| Email | [Resend](https://resend.com), for password reset links |
+| Motion | Framer Motion and CSS animations; drag and drop with dnd kit |
 | Hosting | Vercel (HTTPS by default) |
 
 ## Run it locally
@@ -59,7 +69,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign up. With no `DATABASE_URL` set, data is kept in a local Postgres (PGlite) under `.data/`.
+Open http://localhost:3000 and sign up. With no `DATABASE_URL` set, data is kept in a local Postgres (PGlite) under `.data/`. Without `RESEND_API_KEY`, reset links are printed in the terminal instead of emailed.
 
 To create the test account locally, leave the dev server running and, in a second terminal:
 
@@ -77,13 +87,14 @@ The tests drive the running app over HTTP, the same way a browser does. With the
 npm test
 ```
 
-They cover sign-up, login and logout, the error messages, redirects for signed-out visitors, every list and item action, the open counts, two devices seeing the same data, and one user trying to read or change another user's lists and items by editing IDs in the API (every attempt returns 404 and changes nothing). Set `BASE_URL` to test a deployed copy.
+They cover sign-up, login, logout and the login limit, password reset, every list, task and subtask action, sharing and removing members, the All tasks, Important and Planned views, search, two devices seeing the same data, and one user trying to read or change another user's lists and tasks by editing IDs in the API (every attempt returns 404 and changes nothing). Set `BASE_URL` to test a deployed copy.
 
 ## Deploy your own copy
 
 1. Import the repository into Vercel as a new project. No settings need changing.
 2. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL`.
-3. Redeploy. Then create the test account on the live site:
+3. To email reset links, add `RESEND_API_KEY` with a key from Resend.
+4. Redeploy. Then create the test account on the live site:
 
 ```bash
 npm run seed -- https://your-project.vercel.app
@@ -93,30 +104,47 @@ npm run seed -- https://your-project.vercel.app
 
 - Passwords are hashed with bcrypt (10 rounds). Plain passwords are never stored or logged.
 - Session tokens are 256-bit random values. Only their SHA-256 hash is stored, and the cookie is HttpOnly, SameSite=Lax and Secure in production.
-- Every database query that reads or changes a list or item includes the signed-in user's ID, so a list or item that belongs to someone else behaves exactly like one that doesn't exist.
+- Every database query that reads or changes a list or task checks that the signed-in user owns it or was given it, so someone else's list behaves exactly like one that doesn't exist.
 - Write requests sent from another website's page are refused (Origin check), on top of the SameSite cookie.
-- Login takes the same time whether or not the email exists, so it doesn't reveal who has an account.
-- No secrets are in the repository. The database URL comes from the environment.
+- Login takes the same time whether or not the email exists, and the reset form gives the same answer either way, so neither reveals who has an account.
+- Reset links are single-use, expire after 30 minutes and are stored only as a hash.
+- No secrets are in the repository. Keys and the database URL come from the environment.
 
 ## Project structure
 
 ```
 app/
-  (auth)/          login and sign-up pages
-  lists/           lists page and single list page
-  api/             JSON API: auth, lists, items
+  (auth)/          login, sign-up and password reset pages
+  lists/           lists, a single list, views and search
+  api/             JSON API: auth, lists, members, tasks, subtasks, views, search
+components/        logo and illustrations
 lib/
-  db.ts            Postgres connection and schema
+  db.ts            Postgres connection and migrations
   auth.ts          password hashing and sessions
-  store.ts         every list and item query, scoped to the user
+  store.ts         every list and task query, scoped to the user
+  limits.ts        login and reset rate limits
+  mail.ts          reset emails through Resend
   validate.ts      input rules and error messages
+migrations/        database schema, applied in order on start
 proxy.ts           sends visitors without a session to /login
 scripts/seed.mjs   creates the test account through the API
 tests/             end-to-end API tests
+docs/api.md        every API route and its responses
 ```
 
 ## Known issues
 
-- There is no limit on login attempts yet, so repeated password guessing isn't slowed down.
-- Email addresses aren't verified, and there is no password reset.
-- Sessions end after 30 days, even with daily use.
+- Reset emails go out from Resend's shared test address, which only delivers to the inbox of the Resend account owner. Sending to anyone needs a domain of our own verified in Resend, and a free vercel.app address can't be verified.
+- Changes made on one device show on another the next time a page opens. There is no live sync yet.
+
+## Team 53
+
+| Name | Role |
+| --- | --- |
+| David Adeyinka | Team lead |
+| George | Backend |
+| Abdullah | Frontend |
+| Michael | Testing |
+| Victoria | Demo video |
+
+Built with help from Claude, an AI assistant.
