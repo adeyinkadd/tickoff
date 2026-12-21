@@ -18,7 +18,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { generateKeyBetween } from "fractional-indexing";
 import { api, plural } from "@/lib/api";
 import { buzz } from "@/lib/haptics";
-import { playAllDone, playTick } from "@/lib/sound";
+import { playAllDone, playStar, playTick, playUnstar } from "@/lib/sound";
 import TaskPanel from "./TaskPanel";
 import TaskRow, { DragHandle } from "./TaskRow";
 import { useToast } from "./Toaster";
@@ -358,6 +358,8 @@ export default function TaskBoard({
     onToggle: () => toggle(item),
     onStar: () => {
       buzz(6);
+      if (item.important) playUnstar();
+      else playStar();
       void patch(item.id, { important: !item.important });
     },
     onOpen: () => setSelectedId(item.id),

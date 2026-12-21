@@ -31,11 +31,11 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 
 **Getting started**
 - Opening Tickoff while signed out shows the splash, then three quick welcome screens. Get started and I already have an account sit on every screen, so you can go straight to sign-up or log-in, and Back on either form returns to the welcome screens.
-- After sign-up, a short setup covers the sound and vibration switches, due date alerts, and adding Tickoff to your home screen. Open it again any time from the account menu under Setup tour.
+- After sign-up and each log-in, a short setup covers the sound and vibration switches, due date alerts, and adding Tickoff to your home screen. Close it with the X if you do not need it, or open it again any time from the account menu under Setup tour.
 - Tickoff can be installed: add it to your phone's home screen, or install it from Chrome or Edge on a laptop, and it opens in its own window.
 
 **Tasks**
-- Add, edit, tick and untick tasks. Every tick gets a bounce, a short chime and, on phones, a small vibration. Clearing the last task in a list sets off confetti and a little tune. Sound and vibration each have a switch in the account menu.
+- Add, edit, tick and untick tasks. Every tick gets a bounce, a short chime and, on phones, a small vibration. Starring a task plays a little twinkle. Clearing the last task in a list sets off confetti and a little tune. Sound and vibration each have a switch in the account menu.
 - Star important tasks, set a due date (Today, Tomorrow, Next Monday or any date), add a note and break a task into subtasks.
 - Drag tasks to reorder them. Done tasks move into a Completed section you can fold away or clear.
 - Delete a task and Undo it from the message that appears.

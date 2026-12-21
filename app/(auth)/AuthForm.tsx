@@ -69,7 +69,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         password,
       });
 
-      if (signup) sessionStorage.setItem("tickoff-new-user", "1");
+      // Opens the setup tour once the lists load, after sign-up and after every log-in.
+      sessionStorage.setItem("tickoff-show-setup", "1");
       router.replace(safeNext(params.get("next")));
       router.refresh();
     } catch (err) {

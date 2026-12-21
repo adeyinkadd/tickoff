@@ -7,7 +7,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { api } from "@/lib/api";
 import { dueLabel, isOverdue, todayIso } from "@/lib/dates";
 import { buzz } from "@/lib/haptics";
-import { playTick } from "@/lib/sound";
+import { playStar, playTick, playUnstar } from "@/lib/sound";
 import { useToast } from "./Toaster";
 import type { BoardItem, Subtask } from "./types";
 
@@ -205,7 +205,11 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
             type="button"
             className={`icon-button star-button${item.important ? " on" : ""}`}
             whileTap={{ scale: 0.75 }}
-            onClick={() => void onPatch({ important: !item.important })}
+            onClick={() => {
+              if (item.important) playUnstar();
+              else playStar();
+              void onPatch({ important: !item.important });
+            }}
             aria-pressed={item.important}
             aria-label={item.important ? "Remove star" : "Star this task"}
           >

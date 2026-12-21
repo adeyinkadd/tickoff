@@ -22,7 +22,7 @@ function standalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
-/** A quick setup after sign-up: the sound and vibration switches, due date alerts, and adding Tickoff to the home screen. */
+/** A quick setup after sign-up and every log-in, closed with the X if it is not needed: the sound and vibration switches, due date alerts, and adding Tickoff to the home screen. */
 export default function Tour() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -38,9 +38,9 @@ export default function Tour() {
       setStep(0);
       setOpen(true);
     };
-    if (sessionStorage.getItem("tickoff-new-user") === "1" && !localStorage.getItem(DONE)) {
-      sessionStorage.removeItem("tickoff-new-user");
-      setTimeout(start, 1300);
+    if (sessionStorage.getItem("tickoff-show-setup") === "1") {
+      sessionStorage.removeItem("tickoff-show-setup");
+      setTimeout(start, 500);
     }
     window.addEventListener("tickoff:tour", start);
     return () => window.removeEventListener("tickoff:tour", start);
@@ -185,7 +185,7 @@ export default function Tour() {
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
           >
-            <button type="button" className="icon-button tour-close" onClick={finish} aria-label="Skip the tour">
+            <button type="button" className="icon-button tour-close" onClick={finish} aria-label="Close the setup tour">
               <X size={18} />
             </button>
             <div className="tour-mark">
