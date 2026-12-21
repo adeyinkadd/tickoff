@@ -57,6 +57,12 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
     if (noteTimer.current) clearTimeout(noteTimer.current);
   }, []);
 
+  // On wide screens the panel sits beside the list, and the list narrows to make room.
+  useEffect(() => {
+    document.body.classList.add("panel-open");
+    return () => document.body.classList.remove("panel-open");
+  }, []);
+
   function saveTitle() {
     const text = title.trim().replace(/\s+/g, " ");
     if (!text) {
@@ -169,7 +175,9 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
             aria-pressed={item.done}
             aria-label={item.done ? "Mark as not done" : "Mark as done"}
           >
-            {item.done && <Check size={15} strokeWidth={3} />}
+            <svg className="tick-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.5 12.5l3.6 3.6 7.4-8" />
+            </svg>
           </motion.button>
           <label htmlFor="panel-title" className="visually-hidden">
             Task
@@ -318,6 +326,17 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
               }}
             >
               Tomorrow
+            </button>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                const d = new Date(`${todayIso()}T12:00:00`);
+                d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+                void onPatch({ due_date: d.toISOString().slice(0, 10) });
+              }}
+            >
+              Next Monday
             </button>
             {item.due_date && (
               <button type="button" className="chip ghost" onClick={() => void onPatch({ due_date: null })}>

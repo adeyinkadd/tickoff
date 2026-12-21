@@ -21,6 +21,8 @@ import { buzz } from "@/lib/haptics";
 import TaskPanel from "./TaskPanel";
 import TaskRow, { DragHandle } from "./TaskRow";
 import { useToast } from "./Toaster";
+import ListBadge from "./ListBadge";
+import { colorClass } from "@/lib/listStyle";
 import type { BoardItem } from "./types";
 
 type Mode =
@@ -36,11 +38,16 @@ export default function TaskBoard({
   initialItems,
   empty,
   onCountsChange,
+  highlight,
+  allDone,
 }: {
   mode: Mode;
   initialItems: BoardItem[];
   empty: React.ReactNode;
   onCountsChange?: (open: number, done: number) => void;
+  highlight?: string;
+  /** Shown above Completed once every task in a list is ticked. */
+  allDone?: React.ReactNode;
 }) {
   const toast = useToast();
   const [items, setItems] = useState<BoardItem[]>(initialItems);
@@ -48,6 +55,7 @@ export default function TaskBoard({
   const [showCompleted, setShowCompleted] = useState(true);
   const [text, setText] = useState("");
   const [adding, setAdding] = useState(false);
+  const [settling, setSettling] = useState<Set<string>>(() => new Set());
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
@@ -55,15 +63,22 @@ export default function TaskBoard({
 
   const isList = mode.kind === "list";
   const open = useMemo(() => {
-    const list = items.filter((i) => !i.done);
+    const list = items.filter((i) => !i.done || settling.has(i.id));
     return isList ? [...list].sort(byPosition) : list;
-  }, [items, isList]);
+  }, [items, isList, settling]);
   const done = useMemo(
-    () => items.filter((i) => i.done).sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")),
-    [items],
+    () =>
+      items
+        .filter((i) => i.done && !settling.has(i.id))
+        .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")),
+    [items, settling],
   );
+  const openCount = open.filter((i) => !i.done).length;
 
-  useEffect(() => onCountsChange?.(open.length, done.length), [open.length, done.length, onCountsChange]);
+  useEffect(
+    () => onCountsChange?.(openCount, items.length - openCount),
+    [openCount, items.length, onCountsChange],
+  );
 
   const replace = useCallback((updated: BoardItem) => {
     setItems((current) => current.map((i) => (i.id === updated.id ? { ...i, ...updated, list_name: i.list_name } : i)));
@@ -98,7 +113,18 @@ export default function TaskBoard({
   const toggle = useCallback(
     (item: BoardItem) => {
       const nowDone = !item.done;
-      if (nowDone) buzz([8, 40, 14]);
+      if (nowDone) {
+        buzz(10);
+        // The ticked row stays in place long enough to see the check and the strike, then slides into Completed.
+        setSettling((current) => new Set(current).add(item.id));
+        setTimeout(() => {
+          setSettling((current) => {
+            const next = new Set(current);
+            next.delete(item.id);
+            return next;
+          });
+        }, 560);
+      }
       void patch(item.id, { done: nowDone }).then((ok) => {
         if (ok && nowDone) toast(`Completed "${shorten(item.text)}"`, { undo: () => void patch(item.id, { done: false }) });
       });
@@ -203,6 +229,44 @@ export default function TaskBoard({
     void patch(String(active.id), { position });
   }
 
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  // Laptop shortcuts: arrows move between tasks, Space ticks, Delete removes with Undo.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (selectedId || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      const board = boardRef.current;
+      if (!board) return;
+      const rows = Array.from(board.querySelectorAll<HTMLButtonElement>("[data-task-id] .task-open"));
+      if (rows.length === 0) return;
+      const current = target?.closest<HTMLElement>("[data-task-id]");
+      const index = current ? rows.findIndex((r) => current.contains(r)) : -1;
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? Math.min(index + 1, rows.length - 1) : Math.max(index - 1, 0);
+        rows[index < 0 ? 0 : next]?.focus();
+        return;
+      }
+      if (!current) return;
+      const item = itemsRef.current.find((i) => i.id === current.dataset.taskId);
+      if (!item) return;
+      if (event.key === " " && !target?.classList.contains("task-checkbox")) {
+        event.preventDefault();
+        toggle(item);
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        const focusNext = rows[index + 1] ?? rows[index - 1];
+        void remove(item);
+        setTimeout(() => focusNext?.focus(), 50);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId, toggle, remove]);
+
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const showList = mode.kind !== "list";
 
@@ -227,24 +291,45 @@ export default function TaskBoard({
   }, [mode, open]);
 
   return (
-    <div className="board">
+    <div className="board" ref={boardRef}>
       {mode.kind === "list" && (
-        <form className="task-input-form" onSubmit={add} noValidate>
+        <form className={`add-bar${text.trim() ? " has-text" : ""}`} onSubmit={add} noValidate>
           <label htmlFor="new-item" className="visually-hidden">
             New task
           </label>
-          <Plus size={20} aria-hidden="true" />
+          <span className="add-ring" aria-hidden="true">
+            <Plus size={16} strokeWidth={2.4} />
+          </span>
           <input
             id="new-item"
             placeholder="Add a task"
             value={text}
             maxLength={500}
             autoComplete="off"
+            enterKeyHint="done"
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setText("");
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
           />
-          <button className="button primary" type="submit" disabled={adding || !text.trim()}>
-            Add task
-          </button>
+          <AnimatePresence>
+            {text.trim() && (
+              <motion.button
+                className="add-submit"
+                type="submit"
+                disabled={adding}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.12 }}
+              >
+                Add
+              </motion.button>
+            )}
+          </AnimatePresence>
         </form>
       )}
 
@@ -255,21 +340,43 @@ export default function TaskBoard({
           {mode.kind === "list" ? (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={open.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-                <ul className="task-items" aria-label="Open tasks">
-                  {open.map((item) => (
-                    <SortableTask key={item.id} item={item} selected={item.id === selectedId} {...rowHandlers(item)} />
-                  ))}
-                </ul>
+                {open.length > 0 && (
+                  <ul className="task-items" aria-label="Open tasks">
+                    <AnimatePresence initial={false}>
+                      {open.map((item) => (
+                        <SortableTask
+                          key={item.id}
+                          item={item}
+                          selected={item.id === selectedId}
+                          justTicked={settling.has(item.id)}
+                          highlight={highlight}
+                          {...rowHandlers(item)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </ul>
+                )}
               </SortableContext>
             </DndContext>
           ) : groups ? (
             groups.map(([name, list]) => (
-              <section key={name} className="task-group">
-                <h2 className="group-title">{name}</h2>
+              <section key={name} className={`task-group ${colorClass(list[0]?.list_color)}`}>
+                <h2 className="group-title">
+                  <ListBadge icon={list[0]?.list_icon ?? null} color={list[0]?.list_color ?? "green"} size="sm" />
+                  {name}
+                  <span className="group-count">{list.length}</span>
+                </h2>
                 <ul className="task-items">
                   <AnimatePresence initial={false}>
                     {list.map((item) => (
-                      <TaskRow key={item.id} item={item} selected={item.id === selectedId} {...rowHandlers(item)} />
+                      <TaskRow
+                        key={item.id}
+                        item={item}
+                        selected={item.id === selectedId}
+                        justTicked={settling.has(item.id)}
+                          highlight={highlight}
+                        {...rowHandlers(item)}
+                      />
                     ))}
                   </AnimatePresence>
                 </ul>
@@ -279,11 +386,21 @@ export default function TaskBoard({
             <ul className="task-items">
               <AnimatePresence initial={false}>
                 {open.map((item) => (
-                  <TaskRow key={item.id} item={item} showList={showList} selected={item.id === selectedId} {...rowHandlers(item)} />
+                  <TaskRow
+                    key={item.id}
+                    item={item}
+                    showList={showList}
+                    selected={item.id === selectedId}
+                    justTicked={settling.has(item.id)}
+                          highlight={highlight}
+                    {...rowHandlers(item)}
+                  />
                 ))}
               </AnimatePresence>
             </ul>
           )}
+
+          {allDone && open.length === 0 && done.length > 0 && allDone}
 
           {done.length > 0 && (
             <section className="completed-group">
@@ -301,7 +418,7 @@ export default function TaskBoard({
                 </button>
                 {mode.kind === "list" && (
                   <button type="button" className="clear-button" onClick={clearCompleted}>
-                    <Trash size={15} /> Clear completed
+                    <Trash size={14} /> Clear
                   </button>
                 )}
               </div>
@@ -315,7 +432,7 @@ export default function TaskBoard({
                   >
                     <AnimatePresence initial={false}>
                       {done.map((item) => (
-                        <TaskRow key={item.id} item={item} showList={showList} selected={item.id === selectedId} {...rowHandlers(item)} />
+                        <TaskRow key={item.id} item={item} showList={showList} highlight={highlight} selected={item.id === selectedId} {...rowHandlers(item)} />
                       ))}
                     </AnimatePresence>
                   </motion.ul>

@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, SearchX } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { NotFoundArt } from "@/components/Art";
 
 export default function NotFound() {
   return (
     <main className="auth">
       <div className="card center not-found-card">
-        <div className="empty-icon">
-          <SearchX size={30} />
-        </div>
-
-        <span className="eyebrow">ERROR 404</span>
+        <NotFoundArt className="art-lg" />
 
         <h1>Page not found</h1>
 

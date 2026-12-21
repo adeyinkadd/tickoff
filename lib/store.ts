@@ -2,9 +2,14 @@ import "server-only";
 import { generateKeyBetween } from "fractional-indexing";
 import { query } from "./db";
 
+export const LIST_COLORS = ["green", "blue", "purple", "pink", "red", "orange", "teal", "slate"] as const;
+export type ListColor = (typeof LIST_COLORS)[number];
+
 export type List = {
   id: string;
   name: string;
+  icon: string | null;
+  color: ListColor;
   open_count: number;
   item_count: number;
   is_owner: boolean;
@@ -29,7 +34,7 @@ export type Item = {
   created_at: string;
 };
 
-export type ViewItem = Item & { list_name: string };
+export type ViewItem = Item & { list_name: string; list_icon: string | null; list_color: ListColor };
 
 export type Subtask = {
   id: string;
@@ -50,7 +55,7 @@ function canAccess(listAlias: string, userParam: string): string {
     SELECT 1 FROM list_members m WHERE m.list_id = ${listAlias}.id AND m.user_id = ${userParam}))`;
 }
 
-const LIST_COLUMNS = `l.id, l.name, l.created_at,
+const LIST_COLUMNS = `l.id, l.name, l.icon, l.color, l.created_at,
   (count(i.id) FILTER (WHERE NOT i.done))::int AS open_count,
   count(i.id)::int AS item_count,
   (l.user_id = $1) AS is_owner,
@@ -88,23 +93,45 @@ export async function getList(userId: string, listId: string): Promise<List | nu
   return list ?? null;
 }
 
-export async function createList(userId: string, name: string): Promise<List> {
+/** New lists take the next of the eight colours unless one is given. */
+export async function createList(
+  userId: string,
+  name: string,
+  style: { icon?: string | null; color?: ListColor } = {},
+): Promise<List> {
   const [list] = await query<List>(
-    `INSERT INTO lists (user_id, name) VALUES ($1, $2)
-     RETURNING id, name, created_at, 0 AS open_count, 0 AS item_count,
+    `INSERT INTO lists (user_id, name, icon, color)
+     VALUES ($1, $2, $3, COALESCE($4, (ARRAY['green','blue','purple','pink','red','orange','teal','slate'])
+       [((SELECT count(*) FROM lists WHERE user_id = $1) % 8) + 1]))
+     RETURNING id, name, icon, color, created_at, 0 AS open_count, 0 AS item_count,
                true AS is_owner, false AS shared,
                (SELECT email FROM users WHERE id = $1) AS owner_email`,
-    [userId, name],
+    [userId, name, style.icon ?? null, style.color ?? null],
   );
   return list;
 }
 
-export async function renameList(userId: string, listId: string, name: string): Promise<boolean> {
+export type ListChanges = { name?: string; icon?: string | null; color?: ListColor };
+
+export async function updateList(userId: string, listId: string, changes: ListChanges): Promise<boolean> {
+  const sets: string[] = [];
+  const params: unknown[] = [userId, listId];
+  for (const key of ["name", "icon", "color"] as const) {
+    if (changes[key] !== undefined) {
+      params.push(changes[key]);
+      sets.push(`${key} = $${params.length}`);
+    }
+  }
+  if (sets.length === 0) return Boolean(await getList(userId, listId));
   const rows = await query(
-    `UPDATE lists l SET name = $3 WHERE l.id = $2 AND ${canAccess("l", "$1")} RETURNING l.id`,
-    [userId, listId, name],
+    `UPDATE lists l SET ${sets.join(", ")} WHERE l.id = $2 AND ${canAccess("l", "$1")} RETURNING l.id`,
+    params,
   );
   return rows.length > 0;
+}
+
+export function renameList(userId: string, listId: string, name: string): Promise<boolean> {
+  return updateList(userId, listId, { name });
 }
 
 /** Only the owner can delete a list. Returns "forbidden" when a member tries. */
@@ -190,7 +217,7 @@ export async function getView(userId: string, view: View): Promise<ViewItem[]> {
         ? `i.done ASC, l.created_at, i.position COLLATE "C"`
         : `l.created_at, l.id, i.position COLLATE "C", i.created_at`;
   return query<ViewItem>(
-    `SELECT ${ITEM_COLUMNS}, l.name AS list_name
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color
        FROM items i JOIN lists l ON l.id = i.list_id
       WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")} ${filter}
       ORDER BY ${order}, i.id`,
@@ -201,7 +228,7 @@ export async function getView(userId: string, view: View): Promise<ViewItem[]> {
 export async function searchItems(userId: string, text: string): Promise<ViewItem[]> {
   const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   return query<ViewItem>(
-    `SELECT ${ITEM_COLUMNS}, l.name AS list_name
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color
        FROM items i JOIN lists l ON l.id = i.list_id
       WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")}
         AND (i.text ILIKE $2 OR i.note ILIKE $2)

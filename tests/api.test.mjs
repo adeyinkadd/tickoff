@@ -105,6 +105,33 @@ test("lists and items: create, rename, edit, tick, untick, count, delete", async
   assert.equal((await b.request(`/api/lists/${list.id}`)).status, 404);
 });
 
+test("lists carry an emoji and one of eight colours", async () => {
+  const { b } = await signedIn("style");
+  const first = (await b.request("/api/lists", { method: "POST", body: { name: "School" } })).data.list;
+  const second = (await b.request("/api/lists", { method: "POST", body: { name: "Groceries" } })).data.list;
+  assert.equal(first.color, "green");
+  assert.equal(second.color, "blue");
+  assert.equal(first.icon, null);
+
+  const styled = await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: { icon: "🎓", color: "purple" } });
+  assert.equal(styled.status, 200);
+  assert.equal(styled.data.list.icon, "🎓");
+  assert.equal(styled.data.list.color, "purple");
+  assert.equal(styled.data.list.name, "School");
+
+  const picked = await b.request("/api/lists", { method: "POST", body: { name: "Trip", icon: "✈️", color: "teal" } });
+  assert.equal(picked.data.list.icon, "✈️");
+  assert.equal(picked.data.list.color, "teal");
+
+  assert.equal((await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: { color: "gold" } })).status, 400);
+  assert.equal((await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: { icon: "ab" } })).status, 400);
+  assert.equal((await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: { icon: "🎓🛒" } })).status, 400);
+  assert.equal((await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: {} })).status, 400);
+
+  const cleared = await b.request(`/api/lists/${first.id}`, { method: "PATCH", body: { icon: null } });
+  assert.equal(cleared.data.list.icon, null);
+});
+
 test("a second device sees the same lists and items", async () => {
   const { b, email } = await signedIn("device");
   const list = (await b.request("/api/lists", { method: "POST", body: { name: "Shared across devices" } })).data.list;

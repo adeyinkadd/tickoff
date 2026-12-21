@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, Inbox, LayoutGrid, Star } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import LogoutButton from "./LogoutButton";
 import SidebarNav from "./SidebarNav";
 import Toaster from "./components/Toaster";
 import MobileSearch from "./components/MobileSearch";
+import Preferences from "./components/Preferences";
+import Shortcuts from "./components/Shortcuts";
 
 export default async function ListsLayout({
   children,
@@ -30,20 +31,7 @@ export default async function ListsLayout({
         </Suspense>
 
         <div className="sidebar-bottom">
-          <div className="sidebar-account">
-            <div className="account-avatar">
-              {user.email.charAt(0).toUpperCase()}
-            </div>
-
-            <div className="sidebar-user-info">
-              <span className="sidebar-user-name">Your account</span>
-              <span className="sidebar-user-email" title={user.email}>
-                {user.email}
-              </span>
-            </div>
-          </div>
-
-          <LogoutButton />
+          <Preferences email={user.email} />
         </div>
       </aside>
 
@@ -56,15 +44,13 @@ export default async function ListsLayout({
 
           <div className="mobile-account">
             <MobileSearch />
-            <span className="mobile-avatar">
-              {user.email.charAt(0).toUpperCase()}
-            </span>
-            <LogoutButton />
+            <Preferences email={user.email} compact />
           </div>
         </header>
 
         <main className="page dashboard-content">
           <Toaster>{children}</Toaster>
+          <Shortcuts />
         </main>
 
         <nav className="mobile-bottom-nav" aria-label="Mobile navigation">

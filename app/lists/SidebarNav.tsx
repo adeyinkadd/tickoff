@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Inbox, LayoutGrid, ListTodo, Search, Star, Users } from "lucide-react";
+import { CalendarDays, Inbox, LayoutGrid, ListTodo, Search, Star } from "lucide-react";
 import { api } from "@/lib/api";
+import ListBadge from "./components/ListBadge";
 
-type NavList = { id: string; name: string; open_count: number; shared: boolean };
+type NavList = { id: string; name: string; open_count: number; shared: boolean; icon: string | null; color: string };
 
 const VIEWS = [
   { href: "/lists/views/all", label: "All tasks", icon: Inbox },
@@ -24,11 +25,15 @@ export default function SidebarNav() {
 
   useEffect(() => {
     let live = true;
-    api<{ lists: NavList[] }>("/api/lists")
-      .then(({ lists }) => live && setLists(lists))
-      .catch(() => live && setLists([]));
+    const load = () =>
+      api<{ lists: NavList[] }>("/api/lists")
+        .then(({ lists }) => live && setLists(lists))
+        .catch(() => live && setLists((current) => current ?? []));
+    void load();
+    window.addEventListener("tickoff:lists-changed", load);
     return () => {
       live = false;
+      window.removeEventListener("tickoff:lists-changed", load);
     };
   }, [pathname]);
 
@@ -104,8 +109,9 @@ export default function SidebarNav() {
             return (
               <li key={list.id}>
                 <Link href={href} className={`nav-link${active(href) ? " active" : ""}`} aria-current={active(href) ? "page" : undefined}>
-                  {list.shared ? <Users size={18} aria-label="Shared" /> : <ListTodo size={18} />}
+                  <ListBadge icon={list.icon} color={list.color} shared={list.shared} size="sm" />
                   <span className="nav-link-name">{list.name}</span>
+                  {list.shared && <span className="visually-hidden">, shared</span>}
                   {list.open_count > 0 && <span className="nav-count" aria-label={`${list.open_count} open`}>{list.open_count}</span>}
                 </Link>
               </li>

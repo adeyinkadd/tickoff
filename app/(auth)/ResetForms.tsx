@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Eye, EyeOff, MailCheck } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { AllDoneArt } from "@/components/Art";
 import { api } from "@/lib/api";
 
 export function ForgotForm() {
@@ -33,9 +34,7 @@ export function ForgotForm() {
   if (sent) {
     return (
       <div className="card auth-card center">
-        <div className="empty-icon">
-          <MailCheck size={28} />
-        </div>
+        <AllDoneArt className="art-lg" />
         <h1>Check your email</h1>
         <p className="muted">{sent}</p>
         <p className="switch">
@@ -48,7 +47,6 @@ export function ForgotForm() {
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
       <div className="auth-heading">
-        <span className="eyebrow">FORGOT PASSWORD</span>
         <h1>Reset your password</h1>
         <p className="muted">Enter your email and we'll send you a link to set a new password.</p>
       </div>
@@ -126,7 +124,6 @@ export function ResetForm() {
   return (
     <form className="card auth-card" onSubmit={submit} noValidate>
       <div className="auth-heading">
-        <span className="eyebrow">NEW PASSWORD</span>
         <h1>Choose a new password</h1>
         <p className="muted">This link works once, for 30 minutes.</p>
       </div>
