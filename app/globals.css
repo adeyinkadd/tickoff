@@ -3999,7 +3999,7 @@ body {
   display: grid;
   place-items: center;
   background: var(--bg);
-  animation: splash-out 0.35s ease 0.95s forwards;
+  animation: splash-out 0.35s ease 1.25s forwards;
 }
 :root[data-splash="seen"] .splash { display: none; }
 .splash-mark { position: relative; display: grid; place-items: center; }
@@ -4328,3 +4328,21 @@ html[data-intro="show"] body { overflow: hidden; }
   border-color: var(--border);
 }
 .row-menu .button { background: var(--surface); }
+/* the splash before the intro uses the intro's white, so the hand-over is seamless */
+html[data-intro="show"] .splash { background: var(--surface); }
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 0 10px -6px;
+  padding: 6px 8px 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.auth-back:hover { color: var(--text); background: var(--surface-sunk, var(--bg)); }
