@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Keyboard, Monitor, Moon, Settings2, Sun, Vibrate } from "lucide-react";
+import { ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Sun, Vibrate } from "lucide-react";
+import { api } from "@/lib/api";
 import { buzz, canVibrate, isIos, setVibration, vibrationOn } from "@/lib/haptics";
 import { applyTheme, readTheme, type Theme } from "@/lib/theme";
 
@@ -12,7 +13,9 @@ const THEMES: { value: Theme; label: string; icon: React.ElementType }[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
-export default function Preferences({ compact = false }: { compact?: boolean }) {
+/** The account menu: opens from the email at the foot of the sidebar, or the avatar on a phone. */
+export default function Preferences({ email, compact = false }: { email: string; compact?: boolean }) {
+  const [leaving, setLeaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const [vibrate, setVibrate] = useState(true);
@@ -43,14 +46,21 @@ export default function Preferences({ compact = false }: { compact?: boolean }) 
     <div className={`prefs${compact ? " compact" : ""}`} ref={ref}>
       <button
         type="button"
-        className={compact ? "icon-button" : "button ghost wide prefs-trigger"}
+        className={compact ? "avatar-button" : "account-trigger"}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Settings"
+        aria-label={`Account and settings for ${email}`}
         onClick={() => setOpen((v) => !v)}
       >
-        <Settings2 size={compact ? 19 : 16} />
-        {!compact && <span>Settings</span>}
+        <span className="account-avatar" aria-hidden="true">
+          {email.charAt(0).toUpperCase()}
+        </span>
+        {!compact && (
+          <>
+            <span className="account-email">{email}</span>
+            <ChevronsUpDown size={15} aria-hidden="true" className="account-chevron" />
+          </>
+        )}
       </button>
       <AnimatePresence>
         {open && (
@@ -63,8 +73,11 @@ export default function Preferences({ compact = false }: { compact?: boolean }) 
             exit={{ opacity: 0, y: compact ? -6 : 6, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 500, damping: 34 }}
           >
+            <p className="prefs-email" title={email}>
+              {email}
+            </p>
             <p className="prefs-label" id="theme-label">
-              Appearance
+              Theme
             </p>
             <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
               {THEMES.map(({ value, label, icon: Icon }) => (
@@ -120,6 +133,24 @@ export default function Preferences({ compact = false }: { compact?: boolean }) 
                 <Keyboard size={16} aria-hidden="true" /> Keyboard shortcuts
               </span>
               <kbd>?</kbd>
+            </button>
+
+            <button
+              type="button"
+              className="prefs-row prefs-link prefs-logout"
+              disabled={leaving}
+              onClick={async () => {
+                setLeaving(true);
+                try {
+                  await api("/api/auth/logout", "POST");
+                } finally {
+                  window.location.href = "/login";
+                }
+              }}
+            >
+              <span>
+                <LogOut size={16} aria-hidden="true" /> {leaving ? "Logging out..." : "Log out"}
+              </span>
             </button>
           </motion.div>
         )}

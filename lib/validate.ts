@@ -79,3 +79,21 @@ export function subtaskError(text: string): string | null {
   }
   return null;
 }
+
+const LIST_COLOR_NAMES = ["green", "blue", "purple", "pink", "red", "orange", "teal", "slate"] as const;
+type ListColorName = (typeof LIST_COLOR_NAMES)[number];
+
+export function isListColor(value: unknown): value is ListColorName {
+  return typeof value === "string" && (LIST_COLOR_NAMES as readonly string[]).includes(value);
+}
+
+/** A list icon is one emoji (a few code points at most), or null to clear it. */
+export function iconError(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string" || !value.trim()) return "Pick an emoji for the icon.";
+  const glyphs = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value.trim())];
+  if (glyphs.length !== 1 || value.trim().length > 16 || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(value)) {
+    return "Pick a single emoji for the icon.";
+  }
+  return null;
+}
