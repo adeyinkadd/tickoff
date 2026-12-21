@@ -8,6 +8,7 @@ import Toaster from "./components/Toaster";
 import MobileSearch from "./components/MobileSearch";
 import Preferences from "./components/Preferences";
 import Shortcuts from "./components/Shortcuts";
+import DueAlert from "./components/DueAlert";
 import { Logo } from "@/components/Logo";
 
 export default async function ListsLayout({
@@ -50,6 +51,7 @@ export default async function ListsLayout({
         </header>
 
         <main className="page dashboard-content">
+          <DueAlert />
           <Toaster>{children}</Toaster>
           <Shortcuts />
         </main>

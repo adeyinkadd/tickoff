@@ -7,6 +7,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { api } from "@/lib/api";
 import { dueLabel, isOverdue, todayIso } from "@/lib/dates";
 import { buzz } from "@/lib/haptics";
+import { playTick } from "@/lib/sound";
 import { useToast } from "./Toaster";
 import type { BoardItem, Subtask } from "./types";
 
@@ -169,7 +170,10 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
             type="button"
             whileTap={{ scale: 0.8 }}
             onClick={() => {
-              if (!item.done) buzz([8, 40, 14]);
+              if (!item.done) {
+                buzz([8, 40, 14]);
+                playTick();
+              }
               void onPatch({ done: !item.done });
             }}
             aria-pressed={item.done}

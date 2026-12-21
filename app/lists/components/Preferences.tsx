@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Sun, Vibrate } from "lucide-react";
+import { ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Sun, Vibrate, Volume2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { buzz, canVibrate, isIos, setVibration, vibrationOn } from "@/lib/haptics";
+import { playTick, setSound, soundOn } from "@/lib/sound";
 import { applyTheme, readTheme, type Theme } from "@/lib/theme";
 
 const THEMES: { value: Theme; label: string; icon: React.ElementType }[] = [
@@ -19,12 +20,14 @@ export default function Preferences({ email, compact = false }: { email: string;
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const [vibrate, setVibrate] = useState(true);
+  const [sound, setSoundState] = useState(true);
   const [supported, setSupported] = useState<"yes" | "ios" | "no">("no");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTheme(readTheme());
     setVibrate(vibrationOn());
+    setSoundState(soundOn());
     setSupported(canVibrate() ? "yes" : isIos() ? "ios" : "no");
   }, []);
 
@@ -99,6 +102,22 @@ export default function Preferences({ email, compact = false }: { email: string;
 
             <label className="prefs-row">
               <span>
+                <Volume2 size={16} aria-hidden="true" /> Sound
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={sound}
+                onChange={(e) => {
+                  setSoundState(e.target.checked);
+                  setSound(e.target.checked);
+                  if (e.target.checked) playTick();
+                }}
+              />
+            </label>
+
+            <label className="prefs-row">
+              <span>
                 <Vibrate size={16} aria-hidden="true" /> Vibration
               </span>
               <input
@@ -123,7 +142,7 @@ export default function Preferences({ email, compact = false }: { email: string;
 
             <button
               type="button"
-              className="prefs-row prefs-link"
+              className="prefs-row prefs-link prefs-shortcuts"
               onClick={() => {
                 setOpen(false);
                 window.dispatchEvent(new CustomEvent("tickoff:shortcuts"));

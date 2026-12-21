@@ -18,6 +18,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { generateKeyBetween } from "fractional-indexing";
 import { api, plural } from "@/lib/api";
 import { buzz } from "@/lib/haptics";
+import { playAllDone, playTick } from "@/lib/sound";
 import TaskPanel from "./TaskPanel";
 import TaskRow, { DragHandle } from "./TaskRow";
 import { useToast } from "./Toaster";
@@ -96,6 +97,7 @@ export default function TaskBoard({
     lastTickRef.current = 0;
     setCelebrate(true);
     buzz([10, 60, 10, 60, 24]);
+    playAllDone();
     const t = setTimeout(() => setCelebrate(false), 2200);
     return () => clearTimeout(t);
   }, [open.length]);
@@ -140,6 +142,7 @@ export default function TaskBoard({
       const nowDone = !item.done;
       if (nowDone) {
         buzz([8, 40, 14]);
+        playTick();
         lastTickRef.current = Date.now();
         // The ticked row stays in place long enough to see the check and the strike, then slides into Completed.
         setSettling((current) => new Set(current).add(item.id));

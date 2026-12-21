@@ -3912,3 +3912,52 @@ body {
     box-shadow: var(--shadow-card);
   }
 }
+
+/* Due alert: a quiet banner above the page, once a day */
+.due-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--amber, #d99a1e) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--amber, #d99a1e) 28%, transparent);
+  animation: due-in 0.35s var(--ease-out) both;
+}
+.due-alert p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; }
+.due-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--amber, #b7791f);
+  background: color-mix(in srgb, var(--amber, #d99a1e) 18%, transparent);
+}
+.due-alert-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.due-alert-link {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.due-alert-link:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+@keyframes due-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .due-alert { flex-wrap: wrap; }
+  .due-alert-actions { width: 100%; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) { .due-alert { animation: none; } }
+
+/* Phones and tablets have no keyboard, so the shortcuts entry is hidden there */
+@media (hover: none) and (pointer: coarse) {
+  .prefs-shortcuts { display: none; }
+}
