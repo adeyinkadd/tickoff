@@ -54,6 +54,19 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Docked beside the list on wide screens there is no backdrop, so a click anywhere outside the panel closes it.
+  // Clicking another task switches to it instead, and menus, toasts and dialogs keep it open.
+  useEffect(() => {
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target || panelRef.current?.contains(target)) return;
+      if (target.closest(".task-row, .toast-region, .prefs, [role='dialog'], [role='alertdialog'], .tour-backdrop")) return;
+      onClose();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [onClose]);
+
   useEffect(() => () => {
     if (noteTimer.current) clearTimeout(noteTimer.current);
   }, []);
