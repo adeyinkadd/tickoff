@@ -8,7 +8,10 @@ import Toaster from "./components/Toaster";
 import MobileSearch from "./components/MobileSearch";
 import Preferences from "./components/Preferences";
 import Shortcuts from "./components/Shortcuts";
-import { Logo } from "@/components/Logo";
+import DueAlert from "./components/DueAlert";
+import LiveLogo from "./components/LiveLogo";
+import Splash from "./components/Splash";
+import Tour from "./components/Tour";
 
 export default async function ListsLayout({
   children,
@@ -21,9 +24,11 @@ export default async function ListsLayout({
 
   return (
     <div className="dashboard">
+      <Splash />
+      <Tour />
       <aside className="sidebar">
         <Link href="/lists" className="brand sidebar-brand">
-          <Logo />
+          <LiveLogo />
           Tickoff
         </Link>
 
@@ -39,7 +44,7 @@ export default async function ListsLayout({
       <div className="dashboard-main">
         <header className="mobile-header">
           <Link href="/lists" className="brand">
-            <Logo />
+            <LiveLogo />
             Tickoff
           </Link>
 
@@ -50,6 +55,7 @@ export default async function ListsLayout({
         </header>
 
         <main className="page dashboard-content">
+          <DueAlert />
           <Toaster>{children}</Toaster>
           <Shortcuts />
         </main>

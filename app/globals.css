@@ -3273,8 +3273,28 @@ body {
 }
 
 /* The logo's tick bounces in once when a page opens. */
-.logo svg { animation: logo-pop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s both; }
-.logo .logo-tick { stroke-dasharray: 22; stroke-dashoffset: 22; animation: logo-draw 0.34s var(--ease-out) 0.38s forwards; }
+.logo-intro svg { animation: logo-pop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s both; }
+.logo-intro .logo-tick { stroke-dasharray: 22; stroke-dashoffset: 22; animation: logo-draw 0.34s var(--ease-out) 0.38s forwards; }
+.logo-cheer svg { animation: logo-cheer 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.logo-cheer .logo-tick { stroke-dasharray: 22; stroke-dashoffset: 22; animation: logo-draw 0.3s var(--ease-out) 0.42s forwards; }
+.logo-breathe svg { animation: logo-breathe 1.6s ease-in-out infinite; }
+.logo-breathe .logo-tick { stroke-dasharray: 22; animation: logo-trace 1.6s ease-in-out infinite; }
+@keyframes logo-cheer {
+  0% { transform: translateY(0) scale(1) rotate(0); }
+  18% { transform: translateY(0) scale(1.08, 0.88) rotate(0); }
+  45% { transform: translateY(-22%) scale(0.96, 1.06) rotate(180deg); }
+  70% { transform: translateY(0) scale(1.06, 0.92) rotate(360deg); }
+  100% { transform: translateY(0) scale(1) rotate(360deg); }
+}
+@keyframes logo-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.92); }
+}
+@keyframes logo-trace {
+  0% { stroke-dashoffset: 22; }
+  45%, 70% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -22; }
+}
 @keyframes logo-pop {
   0% { transform: scale(0.7); }
   40% { transform: scale(1.14) rotate(-8deg); }
@@ -3287,8 +3307,8 @@ body {
   .board .task-row.ticking .task-checkbox.checked,
   .board .task-row.ticking .task-item-main,
   .all-done-wrap.celebrate .art,
-  .logo svg { animation: none; }
-  .logo .logo-tick { animation: none; stroke-dashoffset: 0; }
+  .logo svg { animation: none !important; }
+  .logo .logo-tick { animation: none !important; stroke-dashoffset: 0 !important; }
   .tick-ring, .confetti { display: none; }
 }
 
@@ -3911,4 +3931,146 @@ body {
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
+}
+
+/* Due alert: a quiet banner above the page, once a day */
+.due-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--amber, #d99a1e) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--amber, #d99a1e) 28%, transparent);
+  animation: due-in 0.35s var(--ease-out) both;
+}
+.due-alert p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; }
+.due-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--amber, #b7791f);
+  background: color-mix(in srgb, var(--amber, #d99a1e) 18%, transparent);
+}
+.due-alert-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.due-alert-link {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.due-alert-link:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+@keyframes due-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .due-alert { flex-wrap: wrap; }
+  .due-alert-actions { width: 100%; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) { .due-alert { animation: none; } }
+
+/* Phones and tablets have no keyboard, so the shortcuts entry is hidden there */
+@media (hover: none) and (pointer: coarse) {
+  .prefs-shortcuts { display: none; }
+}
+
+/* Splash: once per visit the logo hops in and draws its tick, then the app fades up */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  animation: splash-out 0.35s ease 0.95s forwards;
+}
+:root[data-splash="seen"] .splash { display: none; }
+.splash-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.splash-logo { font-size: 44px; }
+.splash-word {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  opacity: 0;
+  animation: splash-word 0.4s var(--ease-out) 0.5s forwards;
+}
+@keyframes splash-word { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+
+/* Loading: the logo breathes where the list badge will appear */
+.loading-logo { font-size: 26px; margin: 4px 6px 0 2px; }
+
+/* Welcome tour */
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, #000 38%, transparent);
+}
+.tour {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  padding: 30px 26px 22px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop, 0 24px 60px rgba(0, 0, 0, 0.2));
+}
+.tour-close { position: absolute; top: 12px; right: 12px; }
+.tour-mark { display: grid; place-items: center; margin-bottom: 14px; }
+.tour-logo { font-size: 34px; }
+.tour h2 { margin: 0 0 8px; font-size: 22px; text-align: center; letter-spacing: -0.01em; }
+.tour-body { min-height: 212px; color: var(--text); font-size: 15px; line-height: 1.5; }
+.tour-body > p:first-child { text-align: center; color: var(--muted); margin: 0 0 14px; }
+.tour-points, .tour-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.tour-points li, .tour-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-sunk, color-mix(in srgb, var(--text) 4%, transparent));
+}
+.tour-points svg { color: var(--accent); flex: none; }
+.tour-steps { counter-reset: step; }
+.tour-steps li { counter-increment: step; display: block; }
+.tour-steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tour-steps svg { vertical-align: -2px; }
+.tour-switch { margin: 0 0 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-sunk, color-mix(in srgb, var(--text) 4%, transparent)); }
+.tour-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.tour-action { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 6px 0 0; }
+.tour-ok { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); font-weight: 600; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: width 0.25s var(--ease-out), background 0.25s; }
+.tour-dots span.on { width: 20px; background: var(--accent); }
+.tour-buttons { display: flex; gap: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .splash { animation-duration: 0.01s; animation-delay: 0.2s; }
+  .splash-word { animation: none; opacity: 1; }
 }

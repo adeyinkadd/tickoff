@@ -69,6 +69,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         password,
       });
 
+      if (signup) sessionStorage.setItem("tickoff-new-user", "1");
       router.replace(safeNext(params.get("next")));
       router.refresh();
     } catch (err) {

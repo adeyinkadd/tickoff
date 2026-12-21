@@ -1,10 +1,12 @@
-/** Shown while a list or view loads: the shape of the screen, with a slow shimmer. */
+import { Logo } from "@/components/Logo";
+
+/** Shown while a list or view loads: the logo breathes where the list badge will be, over the shape of the screen. */
 export default function LoadingScreen() {
   return (
     <div className="task-page list-page loading-page" aria-busy="true" aria-label="Loading">
       <div className="list-head">
         <div className="list-title">
-          <span className="sk sk-badge" />
+          <Logo mood="breathe" className="loading-logo" />
           <div className="list-title-text">
             <span className="sk sk-title" />
             <span className="sk sk-sub" />
