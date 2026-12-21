@@ -4542,3 +4542,33 @@ html[data-intro="show"] .splash { background: var(--surface); }
   :root .dashboard .prefs-pop.prefs-pop,
   :root .dashboard .tour.tour { background: var(--surface, #fff); }
 }
+
+/* ---------- Intro on short screens ----------
+   The intro scrolls instead of clipping, and the picture and spacing shrink with the window's height. */
+html[data-intro="show"] .intro { overflow-y: auto; overscroll-behavior: contain; }
+.intro-stage { flex: 1 0 auto; overflow: visible; padding: 12px 0; }
+.intro-visual { height: clamp(120px, 30vh, 260px); margin-bottom: clamp(10px, 2.4vh, 22px); }
+.intro-visual > * { max-height: 100%; }
+.intro-art { width: auto; height: 100%; max-width: min(270px, 74vw); }
+.intro-demo { transform-origin: center; }
+.intro-foot { flex: none; padding-top: 8px; }
+@media (min-width: 861px) {
+  .intro-visual { height: clamp(140px, 32vh, 260px); }
+}
+@media (max-height: 740px) {
+  .intro-slide h1 { font-size: 1.45rem; margin-bottom: 6px; }
+  .intro-slide p { font-size: 0.95rem; }
+  .intro-nav { min-height: 32px; margin-bottom: 0; }
+  .intro-cta { min-height: 44px; }
+  .intro-demo { transform: scale(0.86); }
+}
+@media (max-height: 600px) {
+  .intro-demo { transform: scale(0.72); }
+  .intro-foot { gap: 8px; }
+}
+
+/* One due pill per task: on the right on wide screens, under the task name on phones */
+.board .task-meta > .due-pill-inline { display: none; }
+@media (max-width: 700px) {
+  .board .task-meta > .due-pill-inline { display: inline-flex; }
+}
