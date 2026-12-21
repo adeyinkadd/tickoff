@@ -8,6 +8,7 @@ import Toaster from "./components/Toaster";
 import MobileSearch from "./components/MobileSearch";
 import Preferences from "./components/Preferences";
 import Shortcuts from "./components/Shortcuts";
+import { Logo } from "@/components/Logo";
 
 export default async function ListsLayout({
   children,
@@ -22,7 +23,7 @@ export default async function ListsLayout({
     <div className="dashboard">
       <aside className="sidebar">
         <Link href="/lists" className="brand sidebar-brand">
-          <span className="logo" aria-hidden="true">✓</span>
+          <Logo />
           Tickoff
         </Link>
 
@@ -38,7 +39,7 @@ export default async function ListsLayout({
       <div className="dashboard-main">
         <header className="mobile-header">
           <Link href="/lists" className="brand">
-            <span className="logo" aria-hidden="true">✓</span>
+            <Logo />
             Tickoff
           </Link>
 

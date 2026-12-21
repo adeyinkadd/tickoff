@@ -363,6 +363,18 @@ label {
   color: #fff;
 
   font-size: 0.85em;
+  line-height: 0;
+  flex: none;
+  aspect-ratio: 1;
+}
+.logo-tick {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .eyebrow {

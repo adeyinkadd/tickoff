@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { WelcomeArt } from "@/components/Art";
+import { Logo } from "@/components/Logo";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   if (await getCurrentUser()) redirect("/lists");
@@ -8,7 +9,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     <main className="auth auth-split">
       <section className="auth-showcase" aria-label="About Tickoff">
         <div className="brand big auth-brand">
-          <span className="logo" aria-hidden="true">✓</span> Tickoff
+          <Logo /> Tickoff
         </div>
         <WelcomeArt className="art-welcome" />
         <div className="auth-pitch">
