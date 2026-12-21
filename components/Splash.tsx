@@ -27,7 +27,7 @@ export default function Splash() {
       <div className="splash" aria-hidden="true">
         <div className="splash-mark">
           <Logo mood="intro" className="splash-logo" />
-          <span className="splash-word">Tickoff</span>
+          <span className="splash-word wordmark">Tickoff</span>
         </div>
       </div>
     </>

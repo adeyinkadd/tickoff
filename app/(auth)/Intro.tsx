@@ -111,7 +111,7 @@ export default function Intro() {
       <div className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
         <header className="intro-head">
           <span className="brand intro-brand">
-            <Logo mood="intro" /> Tickoff
+            <Logo mood="intro" /> <span className="wordmark">Tickoff</span>
           </span>
         </header>
 

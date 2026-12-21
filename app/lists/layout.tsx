@@ -29,7 +29,7 @@ export default async function ListsLayout({
       <aside className="sidebar">
         <Link href="/lists" className="brand sidebar-brand">
           <LiveLogo />
-          Tickoff
+          <span className="wordmark">Tickoff</span>
         </Link>
 
         <Suspense fallback={null}>
@@ -45,7 +45,7 @@ export default async function ListsLayout({
         <header className="mobile-header">
           <Link href="/lists" className="brand">
             <LiveLogo />
-            Tickoff
+            <span className="wordmark">Tickoff</span>
           </Link>
 
           <div className="mobile-account">
