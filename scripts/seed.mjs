@@ -39,7 +39,7 @@ const lists = [
       ["Deploy to a public HTTPS URL", true],
       ["Create the judges' test account", true],
       ["Record a 3-minute demo video", false, { important: true, due_date: day(0), subtasks: [["Write the script", true], ["Record the screen", false], ["Add captions", false]] }],
-      ["Submit on Build before the deadline", false, { important: true, due_date: day(1), note: "Live link, repo link and the demo video." }],
+      ["Submit on Build before the deadline", false, { important: true, due_date: day(1), due_time: "12:00", note: "Live link, repo link and the demo video." }],
     ],
   },
   {
@@ -50,7 +50,7 @@ const lists = [
       ["Rice", false],
       ["Tomatoes and peppers", false],
       ["Plantain", true],
-      ["Eggs", false, { due_date: day(2) }],
+      ["Eggs", false, { due_date: day(2), due_time: "18:00" }],
     ],
   },
   {

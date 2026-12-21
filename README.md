@@ -42,8 +42,10 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - On phones, swipe a task right to tick it or left to delete it.
 
 **Reminders**
-- Due dates are set by the day. When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned.
-- Turn on alerts and your device also shows one alert a day while Tickoff is open.
+- A due date can have a time too: tap Morning, Afternoon or Evening, or pick your own. Without one, the task is due any time that day.
+- When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned. A task with a time counts as overdue once that time passes.
+- While Tickoff is open, a task with a time gets a reminder 15 minutes before, with a soft chime.
+- Turn on alerts and your device shows these too: the day's summary once a day, and each 15-minute reminder.
 
 **Sync**
 - While a list or view is open, Tickoff checks for changes every 10 seconds, and again as soon as you come back to the tab or app. Something ticked on your phone, or by someone you share a list with, shows on your laptop within seconds.

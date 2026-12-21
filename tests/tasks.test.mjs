@@ -38,6 +38,33 @@ test("tasks keep a star, a plain due date and a note", async () => {
   assert.equal((await b.request(`/api/items/${item.id}`, { method: "PATCH", body: { due_date: "2026-02-30" } })).status, 400);
 });
 
+test("a due date can carry an optional time, which goes when the date goes", async () => {
+  const b = await signedIn("due-time");
+  const list = await newList(b);
+  const item = await add(b, list.id, { text: "Team call", due_date: "2026-12-30", due_time: "14:30" });
+  assert.equal(item.due_time, "14:30");
+
+  const patch = (body) => b.request(`/api/items/${item.id}`, { method: "PATCH", body });
+  assert.equal((await patch({ due_time: "09:00" })).data.item.due_time, "09:00");
+  assert.equal((await patch({ due_time: "25:00" })).status, 400);
+  assert.equal((await patch({ due_time: "9am" })).status, 400);
+  assert.equal((await patch({ due_time: null })).data.item.due_time, null);
+
+  await patch({ due_time: "18:00" });
+  const cleared = (await patch({ due_date: null })).data.item;
+  assert.equal(cleared.due_date, null);
+  assert.equal(cleared.due_time, null);
+
+  const loose = (await patch({ due_time: "10:00" })).data.item;
+  assert.equal(loose.due_time, null, "a time needs a date");
+
+  const early = await add(b, list.id, { text: "Breakfast", due_date: "2026-12-30", due_time: "08:00" });
+  const anyTime = await add(b, list.id, { text: "Some time that day", due_date: "2026-12-30" });
+  await patch({ due_date: "2026-12-30", due_time: "12:00" });
+  const planned = (await b.request("/api/views/planned")).data.items.map((i) => i.id);
+  assert.deepEqual(planned, [early.id, item.id, anyTime.id]);
+});
+
 test("ticking records when a task was completed", async () => {
   const b = await signedIn("completed");
   const list = await newList(b);

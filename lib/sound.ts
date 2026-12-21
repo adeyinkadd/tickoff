@@ -79,3 +79,8 @@ export function playStar(): void {
 export function playUnstar(): void {
   play([[880, 0, 0.16]], 0.08);
 }
+
+/** A reminder that a task is due soon: two gentle notes, high then lower, like a doorbell. */
+export function playReminder(): void {
+  play([[1318.5, 0, 0.3], [1046.5, 0.18, 0.5]], 0.13);
+}

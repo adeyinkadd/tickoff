@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Calendar, Check, Plus, Star, Trash2, X } from "lucide-react";
+import { Calendar, Check, Clock, Plus, Star, Trash2, X } from "lucide-react";
 import { generateKeyBetween } from "fractional-indexing";
 import { api } from "@/lib/api";
-import { dueLabel, isOverdue, todayIso } from "@/lib/dates";
+import { dueLabel, isOverdue, timeLabel, todayIso } from "@/lib/dates";
 import { buzz } from "@/lib/haptics";
 import { playStar, playTick, playUnstar } from "@/lib/sound";
 import { useToast } from "./Toaster";
@@ -134,7 +134,7 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
     }
   }
 
-  const overdue = isOverdue(item.due_date, item.done);
+  const overdue = isOverdue(item.due_date, item.done, item.due_time);
 
   return (
     <>
@@ -302,7 +302,7 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
         </section>
 
         <section className="panel-section">
-          <h3>Due date</h3>
+          <h3>Due</h3>
           <div className="due-row">
             <Calendar size={17} aria-hidden="true" />
             <label htmlFor="panel-due" className="visually-hidden">
@@ -312,11 +312,11 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
               id="panel-due"
               type="date"
               value={item.due_date ?? ""}
-              onChange={(e) => void onPatch({ due_date: e.target.value || null })}
+              onChange={(e) => void onPatch(e.target.value ? { due_date: e.target.value } : { due_date: null, due_time: null })}
             />
             {item.due_date && (
               <span className={`due-hint${overdue ? " overdue" : ""}`}>
-                {overdue ? `Overdue, ${dueLabel(item.due_date)}` : dueLabel(item.due_date)}
+                {overdue ? `Overdue, ${dueLabel(item.due_date, item.due_time)}` : dueLabel(item.due_date, item.due_time)}
               </span>
             )}
           </div>
@@ -347,11 +347,51 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
               Next Monday
             </button>
             {item.due_date && (
-              <button type="button" className="chip ghost" onClick={() => void onPatch({ due_date: null })}>
+              <button type="button" className="chip ghost" onClick={() => void onPatch({ due_date: null, due_time: null })}>
                 Remove date
               </button>
             )}
           </div>
+          {item.due_date && (
+            <>
+              <div className="due-row due-time-row">
+                <Clock size={17} aria-hidden="true" />
+                <label htmlFor="panel-time" className="visually-hidden">
+                  Due time
+                </label>
+                <input
+                  id="panel-time"
+                  type="time"
+                  step={300}
+                  value={item.due_time ?? ""}
+                  onChange={(e) => void onPatch({ due_time: e.target.value ? e.target.value.slice(0, 5) : null })}
+                />
+                <span className="due-hint">{item.due_time ? "Reminder 15 minutes before" : "Any time that day"}</span>
+              </div>
+              <div className="due-quick">
+                {[
+                  ["Morning", "09:00"],
+                  ["Afternoon", "14:00"],
+                  ["Evening", "18:00"],
+                ].map(([name, time]) => (
+                  <button
+                    key={time}
+                    type="button"
+                    className={`chip${item.due_time === time ? " on" : ""}`}
+                    aria-pressed={item.due_time === time}
+                    onClick={() => void onPatch({ due_time: time })}
+                  >
+                    {name} {timeLabel(time)}
+                  </button>
+                ))}
+                {item.due_time && (
+                  <button type="button" className="chip ghost" onClick={() => void onPatch({ due_time: null })}>
+                    Remove time
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="panel-section grow">
