@@ -3185,15 +3185,111 @@ body {
   background: var(--list);
   animation: burst 0.42s var(--ease-out) forwards;
 }
-.tick-burst i:nth-child(1) { --a: 0deg; }
-.tick-burst i:nth-child(2) { --a: 60deg; background: var(--star); }
-.tick-burst i:nth-child(3) { --a: 120deg; }
-.tick-burst i:nth-child(4) { --a: 180deg; background: var(--star); }
-.tick-burst i:nth-child(5) { --a: 240deg; }
-.tick-burst i:nth-child(6) { --a: 300deg; background: var(--star); }
+.tick-burst i:nth-child(1) { --a: 0deg; --d: -19px; }
+.tick-burst i:nth-child(2) { --a: 45deg; --d: -15px; background: var(--star); width: 3px; height: 7px; margin: -3.5px 0 0 -1.5px; border-radius: 2px; }
+.tick-burst i:nth-child(3) { --a: 90deg; --d: -20px; background: #e9775b; }
+.tick-burst i:nth-child(4) { --a: 135deg; --d: -15px; width: 3px; height: 7px; margin: -3.5px 0 0 -1.5px; border-radius: 2px; }
+.tick-burst i:nth-child(5) { --a: 180deg; --d: -19px; background: var(--star); }
+.tick-burst i:nth-child(6) { --a: 225deg; --d: -15px; background: #e9775b; width: 3px; height: 7px; margin: -3.5px 0 0 -1.5px; border-radius: 2px; }
+.tick-burst i:nth-child(7) { --a: 270deg; --d: -20px; }
+.tick-burst i:nth-child(8) { --a: 315deg; --d: -15px; background: var(--star); width: 3px; height: 7px; margin: -3.5px 0 0 -1.5px; border-radius: 2px; }
+.tick-burst i { animation-delay: 0.12s; opacity: 0; }
 @keyframes burst {
-  0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
-  100% { transform: rotate(var(--a)) translateY(-17px) scale(0.3); opacity: 0; }
+  0% { transform: rotate(var(--a)) translateY(-6px) scale(1); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(var(--d, -17px)) scale(0.2); opacity: 0; }
+}
+
+/* The tick: squash, spring up with a little twist, settle. Our own take on a playful check. */
+.board .task-row.ticking .task-checkbox.checked {
+  animation: tick-pop 0.56s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+@keyframes tick-pop {
+  0% { transform: scale(1) rotate(0); }
+  16% { transform: scale(0.72, 0.68) rotate(0); }
+  42% { transform: scale(1.28) rotate(-10deg); }
+  62% { transform: scale(0.94) rotate(4deg); }
+  80% { transform: scale(1.05) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.board .task-row.ticking .tick-svg path { transition-duration: 0.26s; transition-delay: 0.14s; }
+.tick-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--list);
+  pointer-events: none;
+  opacity: 0;
+  animation: tick-ring 0.55s var(--ease-out) 0.12s forwards;
+}
+@keyframes tick-ring {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.board .task-row.ticking .task-item-main {
+  animation: row-glow 0.7s ease-out both;
+}
+@keyframes row-glow {
+  0% { background: transparent; }
+  25% { background: color-mix(in srgb, var(--list) 10%, transparent); }
+  100% { background: transparent; }
+}
+
+/* Clearing a list: the scene pops in and confetti falls around it. */
+.all-done-wrap { position: relative; }
+.all-done-wrap.celebrate .art { animation: done-pop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes done-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  55% { transform: scale(1.08); opacity: 1; }
+  78% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+.confetti {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.confetti i {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  margin: -5px 0 0 -3px;
+  border-radius: 2px;
+  background: var(--list);
+  opacity: 0;
+  animation: confetti 1.6s cubic-bezier(0.15, 0.6, 0.35, 1) var(--delay, 0ms) forwards;
+}
+.confetti i:nth-child(3n) { background: var(--star); }
+.confetti i:nth-child(3n + 1) { background: #e9775b; width: 8px; height: 8px; border-radius: 50%; }
+.confetti i:nth-child(5n) { background: #4a7bd0; }
+@keyframes confetti {
+  0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; }
+  30% { transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.4)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 200px)) rotate(var(--r)) scale(0.9); opacity: 0; }
+}
+
+/* The logo's tick bounces in once when a page opens. */
+.logo svg { animation: logo-pop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s both; }
+.logo .logo-tick { stroke-dasharray: 22; stroke-dashoffset: 22; animation: logo-draw 0.34s var(--ease-out) 0.38s forwards; }
+@keyframes logo-pop {
+  0% { transform: scale(0.7); }
+  40% { transform: scale(1.14) rotate(-8deg); }
+  65% { transform: scale(0.96) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes logo-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .board .task-row.ticking .task-checkbox.checked,
+  .board .task-row.ticking .task-item-main,
+  .all-done-wrap.celebrate .art,
+  .logo svg { animation: none; }
+  .logo .logo-tick { animation: none; stroke-dashoffset: 0; }
+  .tick-ring, .confetti { display: none; }
 }
 
 /* Text and the strike that draws left to right */

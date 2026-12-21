@@ -33,6 +33,19 @@ type Mode =
 const byPosition = (a: BoardItem, b: BoardItem) =>
   a.position < b.position ? -1 : a.position > b.position ? 1 : a.created_at < b.created_at ? -1 : 1;
 
+// Fixed scatter for the all done confetti, so every celebration looks the same and renders the same on server and client.
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const angle = -Math.PI / 2 + (r(1) - 0.5) * Math.PI * 1.5;
+  const power = 70 + r(2) * 90;
+  return {
+    "--x": `${Math.round(Math.cos(angle) * power * 1.6)}px`,
+    "--y": `${Math.round(Math.sin(angle) * power)}px`,
+    "--r": `${Math.round((r(3) - 0.5) * 900)}deg`,
+    "--delay": `${Math.round(r(4) * 90)}ms`,
+  } as React.CSSProperties;
+});
+
 export default function TaskBoard({
   mode,
   initialItems,
@@ -75,6 +88,18 @@ export default function TaskBoard({
   );
   const openCount = open.filter((i) => !i.done).length;
 
+  // The all done scene gets a confetti moment only when your own tick just cleared the list.
+  const lastTickRef = useRef(0);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (open.length !== 0 || Date.now() - lastTickRef.current > 3000) return;
+    lastTickRef.current = 0;
+    setCelebrate(true);
+    buzz([10, 60, 10, 60, 24]);
+    const t = setTimeout(() => setCelebrate(false), 2200);
+    return () => clearTimeout(t);
+  }, [open.length]);
+
   useEffect(
     () => onCountsChange?.(openCount, items.length - openCount),
     [openCount, items.length, onCountsChange],
@@ -114,7 +139,8 @@ export default function TaskBoard({
     (item: BoardItem) => {
       const nowDone = !item.done;
       if (nowDone) {
-        buzz(10);
+        buzz([8, 40, 14]);
+        lastTickRef.current = Date.now();
         // The ticked row stays in place long enough to see the check and the strike, then slides into Completed.
         setSettling((current) => new Set(current).add(item.id));
         setTimeout(() => {
@@ -123,7 +149,7 @@ export default function TaskBoard({
             next.delete(item.id);
             return next;
           });
-        }, 560);
+        }, 760);
       }
       void patch(item.id, { done: nowDone }).then((ok) => {
         if (ok && nowDone) toast(`Completed "${shorten(item.text)}"`, { undo: () => void patch(item.id, { done: false }) });
@@ -400,7 +426,18 @@ export default function TaskBoard({
             </ul>
           )}
 
-          {allDone && open.length === 0 && done.length > 0 && allDone}
+          {allDone && open.length === 0 && done.length > 0 && (
+            <div className={`all-done-wrap${celebrate ? " celebrate" : ""}`}>
+              {allDone}
+              {celebrate && (
+                <span className="confetti" aria-hidden="true">
+                  {CONFETTI.map((c, i) => (
+                    <i key={i} style={c} />
+                  ))}
+                </span>
+              )}
+            </div>
+          )}
 
           {done.length > 0 && (
             <section className="completed-group">
