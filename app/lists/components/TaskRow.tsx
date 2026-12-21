@@ -37,7 +37,7 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
   const doneHint = useTransform(x, [0, 90], [0, 1]);
   const deleteHint = useTransform(x, [-90, 0], [1, 0]);
   const [armed, setArmed] = useState<"done" | "delete" | null>(null);
-  const hasMeta = showList || item.subtask_count > 0 || item.note;
+  const hasMeta = showList || item.subtask_count > 0 || item.note || item.due_date;
   const dueText = item.due_date ? dueLabel(item.due_date, item.due_time) : null;
   const dueTone = !item.due_date || item.done ? "" : overdue ? " overdue" : item.due_date === todayIso() ? " today" : "";
 
@@ -111,6 +111,12 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
           <span className="task-item-text">{highlight ? <Highlighted text={item.text} query={highlight} /> : item.text}</span>
           {hasMeta && (
             <span className="task-meta">
+              {dueText && (
+                <span className={`due-pill due-pill-inline${dueTone}`}>
+                  <Calendar size={12} aria-hidden="true" />
+                  {dueText}
+                </span>
+              )}
               {showList && item.list_name && (
                 <span className={`meta-list ${colorClass(item.list_color)}`}>
                   <span className="meta-list-dot" aria-hidden="true">{item.list_icon ?? ""}</span>
@@ -133,7 +139,7 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
         </button>
 
         {dueText && (
-          <span className={`due-pill${dueTone}`} title={overdue ? `Overdue, due ${dueText}` : `Due ${dueText}`}>
+          <span className={`due-pill due-pill-side${dueTone}`} title={overdue ? `Overdue, due ${dueText}` : `Due ${dueText}`}>
             <Calendar size={12} aria-hidden="true" />
             {dueText}
             {overdue && <span className="visually-hidden">, overdue</span>}

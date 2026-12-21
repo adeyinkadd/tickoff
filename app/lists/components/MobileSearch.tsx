@@ -12,7 +12,7 @@ export default function MobileSearch() {
 
   return (
     <>
-      <button type="button" className="icon-button" aria-label="Search tasks" onClick={() => setOpen(true)}>
+      <button type="button" className="icon-button mobile-search-trigger" aria-label="Search tasks" onClick={() => setOpen(true)}>
         <Search size={19} />
       </button>
       <AnimatePresence>

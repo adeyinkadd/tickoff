@@ -4357,3 +4357,102 @@ html[data-intro="show"] .splash { background: var(--surface); }
 }
 .due-soon { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); }
 .due-soon .due-alert-icon { color: var(--accent); }
+
+
+/* ---------- Phone, light theme: white and clean ---------- */
+@media (max-width: 860px) {
+
+  :root[data-theme="light"] .dashboard {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-sunk: #f4f5f3;
+    --border: #ebede8;
+    background: #ffffff;
+  }
+  :root[data-theme="light"] .dashboard .dashboard-main {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, #ffffff) 0px, #ffffff 280px) no-repeat, #ffffff;
+  }
+  :root[data-theme="light"] .dashboard .mobile-header { background: transparent; }
+  :root[data-theme="light"] .dashboard .board .task-items,
+  :root[data-theme="light"] .dashboard .add-bar,
+  :root[data-theme="light"] .dashboard .list-rows {
+    border-color: #ebede8;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 16, 0.03), 0 6px 20px rgba(16, 24, 16, 0.035);
+  }
+  :root[data-theme="light"] .dashboard .due-alert { border-radius: 16px; }
+  :root[data-theme="light"] .dashboard .mobile-bottom-nav { background: rgba(255, 255, 255, 0.96); border-top: 1px solid #ebede8; backdrop-filter: blur(12px); }
+  :root[data-theme="light"] .splash { background: #ffffff; }
+}
+@media (max-width: 860px) and (prefers-color-scheme: light) {
+
+  :root:not([data-theme="dark"]) .dashboard {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-sunk: #f4f5f3;
+    --border: #ebede8;
+    background: #ffffff;
+  }
+  :root:not([data-theme="dark"]) .dashboard .dashboard-main {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, #ffffff) 0px, #ffffff 280px) no-repeat, #ffffff;
+  }
+  :root:not([data-theme="dark"]) .dashboard .mobile-header { background: transparent; }
+  :root:not([data-theme="dark"]) .dashboard .board .task-items,
+  :root:not([data-theme="dark"]) .dashboard .add-bar,
+  :root:not([data-theme="dark"]) .dashboard .list-rows {
+    border-color: #ebede8;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 16, 0.03), 0 6px 20px rgba(16, 24, 16, 0.035);
+  }
+  :root:not([data-theme="dark"]) .dashboard .due-alert { border-radius: 16px; }
+  :root:not([data-theme="dark"]) .dashboard .mobile-bottom-nav { background: rgba(255, 255, 255, 0.96); border-top: 1px solid #ebede8; backdrop-filter: blur(12px); }
+  :root:not([data-theme="dark"]) .splash { background: #ffffff; }
+}
+
+/* The tab bar shows which tab you're on */
+@media (max-width: 860px) {
+  .mobile-nav-link { position: relative; color: var(--muted); font-weight: 600; transition: color 0.15s ease; }
+  .mobile-nav-link.active { color: var(--accent); }
+  .mobile-nav-link.active::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 36px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
+    translate: -50% 0;
+  }
+  .mobile-nav-link svg { transition: transform 0.2s var(--spring, ease); }
+  .mobile-nav-link.active svg { transform: translateY(-1px) scale(1.06); }
+}
+
+/* Phones: the due date sits under the task text, so the text gets the full width */
+.due-pill-inline { display: none; }
+@media (max-width: 700px) {
+  .board .due-pill-side { display: none; }
+  .board .due-pill-inline { display: inline-flex; }
+}
+
+/* Phones, light theme: round, softly tinted header buttons */
+@media (max-width: 860px) {
+  :root[data-theme="light"] .dashboard .mobile-search-trigger,
+  :root[data-theme="light"] .dashboard .list-head .head-action {
+    border-radius: 999px;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--accent) 9%, #ffffff);
+    color: var(--accent);
+    box-shadow: none;
+  }
+}
+@media (max-width: 860px) and (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .dashboard .mobile-search-trigger,
+  :root:not([data-theme="dark"]) .dashboard .list-head .head-action {
+    border-radius: 999px;
+    border-color: transparent;
+    background: color-mix(in srgb, var(--accent) 9%, #ffffff);
+    color: var(--accent);
+    box-shadow: none;
+  }
+}

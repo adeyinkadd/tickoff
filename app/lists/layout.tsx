@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarDays, Inbox, LayoutGrid, Star } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import SidebarNav from "./SidebarNav";
 import Toaster from "./components/Toaster";
@@ -11,6 +10,7 @@ import Shortcuts from "./components/Shortcuts";
 import DueAlert from "./components/DueAlert";
 import LiveLogo from "./components/LiveLogo";
 import Splash from "@/components/Splash";
+import MobileNav from "./components/MobileNav";
 import Tour from "./components/Tour";
 
 export default async function ListsLayout({
@@ -60,24 +60,7 @@ export default async function ListsLayout({
           <Shortcuts />
         </main>
 
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-          <Link href="/lists/views/all" className="mobile-nav-link">
-            <Inbox size={21} />
-            <span>All</span>
-          </Link>
-          <Link href="/lists/views/important" className="mobile-nav-link">
-            <Star size={21} />
-            <span>Important</span>
-          </Link>
-          <Link href="/lists/views/planned" className="mobile-nav-link">
-            <CalendarDays size={21} />
-            <span>Planned</span>
-          </Link>
-          <Link href="/lists" className="mobile-nav-link">
-            <LayoutGrid size={21} />
-            <span>Lists</span>
-          </Link>
-        </nav>
+        <MobileNav />
       </div>
     </div>
   );
