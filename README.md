@@ -35,7 +35,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - Tickoff can be installed: add it to your phone's home screen, or install it from Chrome or Edge on a laptop, and it opens in its own window.
 
 **Tasks**
-- Add, edit, tick and untick tasks. Every tick gets a bounce, a short chime and, on phones, a small vibration. Clearing the last task in a list sets off confetti and a little tune. Sound and vibration each have a switch in the account menu.
+- Add, edit, tick and untick tasks. Every tick gets a bounce, a short chime and, on phones, a small vibration. Starring a task plays a little twinkle. Clearing the last task in a list sets off confetti and a little tune. Sound and vibration each have a switch in the account menu.
 - Star important tasks, set a due date (Today, Tomorrow, Next Monday or any date), add a note and break a task into subtasks.
 - Drag tasks to reorder them. Done tasks move into a Completed section you can fold away or clear.
 - Delete a task and Undo it from the message that appears.

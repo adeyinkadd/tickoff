@@ -69,3 +69,13 @@ export function playAllDone(): void {
     0.14,
   );
 }
+
+/** Starring a task: a quick high twinkle, like a sparkle landing on it. */
+export function playStar(): void {
+  play([[1318.5, 0, 0.12], [1760, 0.045, 0.14], [2637, 0.09, 0.4]], 0.11);
+}
+
+/** Taking a star off: one soft, lower note. */
+export function playUnstar(): void {
+  play([[880, 0, 0.16]], 0.08);
+}
