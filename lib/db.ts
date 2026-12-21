@@ -1,4 +1,5 @@
 import "server-only";
+import { runMigrations } from "./migrations";
 
 type Row = Record<string, unknown>;
 
@@ -6,45 +7,13 @@ export interface Db {
   query<T = Row>(text: string, params?: unknown[]): Promise<T[]>;
 }
 
-const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS users (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    email text NOT NULL UNIQUE,
-    password_hash text NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS sessions (
-    token_hash text PRIMARY KEY,
-    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at timestamptz NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id)`,
-  `CREATE TABLE IF NOT EXISTS lists (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name text NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS lists_user_id_idx ON lists(user_id)`,
-  `CREATE TABLE IF NOT EXISTS items (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    list_id uuid NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
-    text text NOT NULL,
-    done boolean NOT NULL DEFAULT false,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS items_list_id_idx ON items(list_id)`,
-];
-
 async function connectPostgres(rawUrl: string): Promise<Db> {
   const postgres = (await import("postgres")).default;
-  // Hosted providers add their own query flags to the URL; SSL is set below instead.
   const parsed = new URL(rawUrl);
   parsed.search = "";
   const url = parsed.toString();
   const isLocal = ["localhost", "127.0.0.1"].includes(parsed.hostname);
+
   const sql = postgres(url, {
     ssl: isLocal ? false : "require",
     prepare: false,
@@ -53,10 +22,13 @@ async function connectPostgres(rawUrl: string): Promise<Db> {
     onnotice: () => {},
   });
 
-  // An advisory lock stops two cold starts from creating the schema at once.
   await sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(530053)`;
-    for (const statement of SCHEMA) await tx.unsafe(statement);
+    await runMigrations({
+      async query<T>(text: string, params: unknown[] = []) {
+        return (await tx.unsafe(text, params as any[])) as unknown as T[];
+      },
+    });
   });
 
   return {
@@ -69,15 +41,28 @@ async function connectPostgres(rawUrl: string): Promise<Db> {
 async function connectLocal(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const dataDir = process.env.PGLITE_DIR || "./.data/pglite";
-  if (!dataDir.includes("://")) (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
+  if (!dataDir.includes("://")) {
+    (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
+  }
+
   const pg = await PGlite.create(dataDir);
-  for (const statement of SCHEMA) await pg.query(statement);
-  return {
+  const localDb: Db = {
     async query<T>(text: string, params: unknown[] = []) {
       const result = await pg.query<T>(text, params);
       return result.rows;
     },
   };
+
+  await pg.exec("BEGIN");
+  try {
+    await runMigrations(localDb);
+    await pg.exec("COMMIT");
+  } catch (error) {
+    await pg.exec("ROLLBACK").catch(() => {});
+    throw error;
+  }
+
+  return localDb;
 }
 
 function connect(): Promise<Db> {
