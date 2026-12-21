@@ -89,10 +89,16 @@ function Line({
           />
         </>
       ) : (
-        <circle cx={x} cy={y} r={size - 1} className="i-ring" />
+        <circle
+          cx={x}
+          cy={y}
+          r={size - size * 0.16}
+          className="i-ring"
+          style={{ strokeWidth: Math.max(1.2, size * 0.32) }}
+        />
       )}
       <rect
-        x={x + size + 6}
+        x={x + size + (size < 5 ? 3 : 6)}
         y={y - size * 0.4}
         width={w}
         height={size * 0.8}
@@ -270,39 +276,90 @@ export function WelcomeArt({ className }: ArtProps) {
       className={className}
       label="The same Tickoff list on a laptop and a phone"
     >
-      <g transform="translate(-8 0)">
+      <g transform="translate(-6 0)">
+        {/* laptop */}
+        <rect
+          x="56"
+          y="46"
+          width="112"
+          height="78"
+          rx="12"
+          className="i-shell"
+        />
         <rect
           x="62"
-          y="48"
-          width="104"
-          height="74"
-          rx="10"
-          className="i-device"
-        />
-        <rect x="68" y="54" width="92" height="62" rx="6" className="i-paper" />
-        <path d="M52 126h124l-8 10H60z" className="i-device" />
-        <Line x={82} y={70} w={40} done size={6} />
-        <Line x={82} y={86} w={32} size={6} />
-        <Line x={82} y={102} w={44} size={6} />
-        <rect
-          x="170"
-          y="62"
-          width="36"
-          height="74"
-          rx="9"
-          className="i-device"
-        />
-        <rect
-          x="174"
-          y="68"
-          width="28"
-          height="62"
-          rx="5"
+          y="52"
+          width="100"
+          height="66"
+          rx="8"
           className="i-paper"
         />
-        <Line x={181} y={82} w={10} done size={3.5} />
-        <Line x={181} y={96} w={8} size={3.5} />
-        <Line x={181} y={110} w={11} size={3.5} />
+        <rect
+          x="60"
+          y="124"
+          width="104"
+          height="8"
+          rx="4"
+          className="i-shell-deep"
+        />
+        <rect
+          x="100"
+          y="124"
+          width="24"
+          height="3"
+          rx="1.5"
+          className="i-shell"
+        />
+        <rect
+          x="70"
+          y="60"
+          width="34"
+          height="5"
+          rx="2.5"
+          className="i-bar-accent"
+        />
+        <Line x={76} y={78} w={44} done size={5.5} />
+        <Line x={76} y={93} w={36} size={5.5} />
+        <Line x={76} y={108} w={48} size={5.5} />
+        {/* phone */}
+        <rect
+          x="168"
+          y="58"
+          width="42"
+          height="80"
+          rx="11"
+          className="i-shell"
+        />
+        <rect
+          x="172"
+          y="62"
+          width="34"
+          height="72"
+          rx="8"
+          className="i-paper"
+        />
+        <rect
+          x="183"
+          y="65.5"
+          width="12"
+          height="3.5"
+          rx="1.75"
+          className="i-shell"
+        />
+        <Line x={179} y={82} w={18} done size={4} />
+        <Line x={179} y={96} w={13} size={4} />
+        <Line x={179} y={110} w={17} size={4} />
+        <rect
+          x="183"
+          y="126.6"
+          width="12"
+          height="1.3"
+          rx="0.65"
+          className="i-shell"
+        />
+        {/* sync badge between the two */}
+        <circle cx="167" cy="48" r="11" className="i-accent" />
+        <path d="M161.5 48.5l3.6 3.6 7-7.4" className="i-check" />
       </g>
     </Frame>
   );
