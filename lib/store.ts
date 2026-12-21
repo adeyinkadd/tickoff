@@ -38,7 +38,7 @@ const LIST_COLUMNS = `l.id, l.name, l.created_at,
   (count(i.id) FILTER (WHERE NOT i.done))::int AS open_count,
   count(i.id)::int AS item_count`;
 
-const ITEM_COLUMNS = `i.id, i.list_id, i.text, i.done, i.important, i.due_date, i.note,
+const ITEM_COLUMNS = `i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
   i.position, i.completed_at, i.deleted_at, i.created_at,
   (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`;
 
@@ -95,7 +95,7 @@ export async function getItems(userId: string, listId: string): Promise<Item[] |
     `SELECT ${ITEM_COLUMNS}
        FROM items i
       WHERE i.list_id = $1 AND i.deleted_at IS NULL
-      ORDER BY i.position ASC, i.created_at ASC, i.id ASC`,
+      ORDER BY i.position COLLATE "C" ASC, i.created_at ASC, i.id ASC`,
     [listId],
   );
 }
@@ -111,7 +111,7 @@ export async function addItem(
   const [last] = await query<{ position: string }>(
     `SELECT position FROM items
       WHERE list_id = $1 AND deleted_at IS NULL
-      ORDER BY position DESC, created_at DESC
+      ORDER BY position COLLATE "C" DESC, created_at DESC
       LIMIT 1`,
     [listId],
   );
@@ -120,7 +120,7 @@ export async function addItem(
   const [item] = await query<Item>(
     `INSERT INTO items (list_id, text, important, due_date, note, position)
      VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING id, list_id, text, done, important, due_date, note, position,
+     RETURNING id, list_id, text, done, important, due_date::text AS due_date, note, position,
                completed_at, deleted_at, created_at, 0 AS subtask_count`,
     [
       listId,
@@ -166,7 +166,7 @@ export async function updateItem(
             updated_at = now()
        FROM lists l
       WHERE i.id = $1 AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NULL
-     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date, i.note,
+     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
                i.position, i.completed_at, i.deleted_at, i.created_at,
                (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`,
     [
@@ -203,7 +203,7 @@ export async function restoreItem(userId: string, itemId: string): Promise<Item 
         SET deleted_at = NULL, updated_at = now()
        FROM lists l
       WHERE i.id = $1 AND i.list_id = l.id AND l.user_id = $2 AND i.deleted_at IS NOT NULL
-     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date, i.note,
+     RETURNING i.id, i.list_id, i.text, i.done, i.important, i.due_date::text AS due_date, i.note,
                i.position, i.completed_at, i.deleted_at, i.created_at,
                (SELECT count(*)::int FROM subtasks s WHERE s.item_id = i.id) AS subtask_count`,
     [itemId, userId],
@@ -236,7 +236,7 @@ export async function getSubtasks(userId: string, itemId: string): Promise<Subta
     `SELECT id, item_id, text, done, position, created_at
        FROM subtasks
       WHERE item_id = $1
-      ORDER BY position ASC, created_at ASC, id ASC`,
+      ORDER BY position COLLATE "C" ASC, created_at ASC, id ASC`,
     [itemId],
   );
 }
@@ -253,7 +253,7 @@ export async function addSubtask(userId: string, itemId: string, text: string): 
   const [last] = await query<{ position: string }>(
     `SELECT position FROM subtasks
       WHERE item_id = $1
-      ORDER BY position DESC, created_at DESC
+      ORDER BY position COLLATE "C" DESC, created_at DESC
       LIMIT 1`,
     [itemId],
   );

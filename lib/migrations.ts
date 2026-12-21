@@ -23,13 +23,6 @@ function splitSqlStatements(sql: string): string[] {
     .filter(Boolean);
 }
 
-function isTrgmStatement(filename: string, statement: string): boolean {
-  return (
-    filename.includes("002_") &&
-    /\b(pg_trgm|gin_trgm_ops)\b/i.test(statement)
-  );
-}
-
 export async function runMigrations(executor: SqlExecutor): Promise<void> {
   await executor.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -53,10 +46,6 @@ export async function runMigrations(executor: SqlExecutor): Promise<void> {
     const statements = splitSqlStatements(sqlText);
 
     for (const statement of statements) {
-      if (isTrgmStatement(filename, statement)) {
-        // Skip pg_trgm extension / GIN trgm index statements on builds without pg_trgm.
-        continue;
-      }
 
       try {
         await executor.query(statement);

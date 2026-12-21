@@ -40,12 +40,13 @@ async function connectPostgres(rawUrl: string): Promise<Db> {
 
 async function connectLocal(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
+  const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
   const dataDir = process.env.PGLITE_DIR || "./.data/pglite";
   if (!dataDir.includes("://")) {
     (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
   }
 
-  const pg = await PGlite.create(dataDir);
+  const pg = await PGlite.create(dataDir, { extensions: { pg_trgm } });
   const localDb: Db = {
     async query<T>(text: string, params: unknown[] = []) {
       const result = await pg.query<T>(text, params);
