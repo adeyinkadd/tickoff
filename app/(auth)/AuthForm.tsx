@@ -26,11 +26,32 @@ export default function AuthForm({ mode }: { mode: Mode }) {
 
   const signup = mode === "signup";
 
+  // Show a message under the field it is about; anything else goes above the form.
+  const field: "email" | "password" | null = !message
+    ? null
+    : /wrong email or password|too many|email and password/i.test(message)
+      ? null
+      : /password/i.test(message)
+        ? "password"
+        : /email|account/i.test(message)
+          ? "email"
+          : null;
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
 
-    if (!email.trim() || !password) {
+    if (!email.trim() && !password) {
       setMessage("Enter your email and password.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setMessage("Enter your email.");
+      return;
+    }
+
+    if (!password) {
+      setMessage("Enter your password.");
       return;
     }
 
@@ -72,7 +93,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         </p>
       </div>
 
-      {message && (
+      {message && !field && (
         <p className="alert" role="alert">
           {message}
         </p>
@@ -87,8 +108,15 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={field === "email"}
+          aria-describedby={field === "email" ? "email-error" : undefined}
           autoFocus
         />
+        {field === "email" && (
+          <p className="field-error" id="email-error" role="alert">
+            {message}
+          </p>
+        )}
       </div>
 
       <div className="auth-field">
@@ -102,6 +130,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             autoComplete={signup ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={field === "password"}
+            aria-describedby={field === "password" ? "password-error" : undefined}
           />
 
           <button
@@ -114,8 +144,18 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           </button>
         </div>
 
-        {signup && (
+        {field === "password" && (
+          <p className="field-error" id="password-error" role="alert">
+            {message}
+          </p>
+        )}
+
+        {signup ? (
           <p className="hint">Use at least 8 characters.</p>
+        ) : (
+          <Link href="/forgot" className="forgot-link">
+            Forgot password?
+          </Link>
         )}
       </div>
 

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ListTodo } from "lucide-react";
+import { Suspense } from "react";
+import { CalendarDays, Inbox, LayoutGrid, Star } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import LogoutButton from "./LogoutButton";
 import SidebarNav from "./SidebarNav";
+import Toaster from "./components/Toaster";
+import MobileSearch from "./components/MobileSearch";
 
 export default async function ListsLayout({
   children,
@@ -22,7 +25,9 @@ export default async function ListsLayout({
           Tickoff
         </Link>
 
-        <SidebarNav />
+        <Suspense fallback={null}>
+          <SidebarNav />
+        </Suspense>
 
         <div className="sidebar-bottom">
           <div className="sidebar-account">
@@ -50,6 +55,7 @@ export default async function ListsLayout({
           </Link>
 
           <div className="mobile-account">
+            <MobileSearch />
             <span className="mobile-avatar">
               {user.email.charAt(0).toUpperCase()}
             </span>
@@ -58,13 +64,25 @@ export default async function ListsLayout({
         </header>
 
         <main className="page dashboard-content">
-          {children}
+          <Toaster>{children}</Toaster>
         </main>
 
         <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+          <Link href="/lists/views/all" className="mobile-nav-link">
+            <Inbox size={21} />
+            <span>All</span>
+          </Link>
+          <Link href="/lists/views/important" className="mobile-nav-link">
+            <Star size={21} />
+            <span>Important</span>
+          </Link>
+          <Link href="/lists/views/planned" className="mobile-nav-link">
+            <CalendarDays size={21} />
+            <span>Planned</span>
+          </Link>
           <Link href="/lists" className="mobile-nav-link">
-            <ListTodo size={21} />
-            <span>My Lists</span>
+            <LayoutGrid size={21} />
+            <span>Lists</span>
           </Link>
         </nav>
       </div>

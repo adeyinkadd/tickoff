@@ -209,7 +209,10 @@ function ListRow({
     setMessage(null);
 
     try {
-      await api(`/api/lists/${list.id}`, "DELETE");
+      await api(
+        list.is_owner ? `/api/lists/${list.id}` : `/api/lists/${list.id}/members/me`,
+        "DELETE"
+      );
       onDeleted();
     } catch (err) {
       setMessage((err as Error).message);
@@ -286,6 +289,9 @@ function ListRow({
             <div className="list-info">
               <span className="list-name">{list.name}</span>
 
+              {!list.is_owner && (
+                <span className="shared-by">Shared by {list.owner_email}</span>
+              )}
               <span className="count">
                 {list.item_count === 0
                   ? "No tasks yet"
@@ -343,8 +349,8 @@ function ListRow({
                   setMode("confirm");
                   setMessage(null);
                 }}
-                aria-label={`Delete ${list.name}`}
-                title="Delete"
+                aria-label={list.is_owner ? `Delete ${list.name}` : `Leave ${list.name}`}
+                title={list.is_owner ? "Delete" : "Leave"}
               >
                 <Trash2 size={17} />
               </button>
@@ -363,13 +369,21 @@ function ListRow({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
           >
-            <p>
-              Delete <strong>{list.name}</strong>
-              {list.item_count > 0
-                ? ` and its ${plural(list.item_count, "item")}`
-                : ""}
-              ? This can't be undone.
-            </p>
+            {list.is_owner ? (
+              <p>
+                Delete <strong>{list.name}</strong>
+                {list.item_count > 0
+                  ? ` and its ${plural(list.item_count, "item")}`
+                  : ""}
+                {list.shared ? " for everyone it's shared with" : ""}? This
+                can't be undone.
+              </p>
+            ) : (
+              <p>
+                Leave <strong>{list.name}</strong>? You'll need{" "}
+                {list.owner_email} to share it again.
+              </p>
+            )}
 
             <div className="actions">
               <button
@@ -378,7 +392,13 @@ function ListRow({
                 disabled={busy}
                 type="button"
               >
-                {busy ? "Deleting..." : "Delete list"}
+                {busy
+                  ? list.is_owner
+                    ? "Deleting..."
+                    : "Leaving..."
+                  : list.is_owner
+                    ? "Delete list"
+                    : "Leave list"}
               </button>
 
               <button

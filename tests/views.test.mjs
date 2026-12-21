@@ -109,8 +109,8 @@ test("a member can leave a shared list", async () => {
   const { b: owner } = await signedIn("leave-owner");
   const { b: member, email } = await signedIn("leave-member");
   const shared = await list(owner, "Book club");
-  const { member: m } = (await owner.request(`/api/lists/${shared.id}/members`, { method: "POST", body: { email } })).data;
-  assert.equal((await member.request(`/api/lists/${shared.id}/members/${m.user_id}`, { method: "DELETE" })).status, 200);
+  await owner.request(`/api/lists/${shared.id}/members`, { method: "POST", body: { email } });
+  assert.equal((await member.request(`/api/lists/${shared.id}/members/me`, { method: "DELETE" })).status, 200);
   assert.deepEqual((await member.request("/api/lists")).data.lists, []);
 });
 
