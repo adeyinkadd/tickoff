@@ -31,7 +31,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 
 **Getting started**
 - Opening Tickoff while signed out shows the splash, then three quick welcome screens. Get started and I already have an account sit on every screen, so you can go straight to sign-up or log-in, and Back on either form returns to the welcome screens.
-- After sign-up, a short setup covers the sound and vibration switches, due date alerts, and adding Tickoff to your home screen. Open it again any time from the account menu under Setup tour.
+- After sign-up and each log-in, a short setup covers the sound and vibration switches, due date alerts, and adding Tickoff to your home screen. Close it with the X if you do not need it, or open it again any time from the account menu under Setup tour.
 - Tickoff can be installed: add it to your phone's home screen, or install it from Chrome or Edge on a laptop, and it opens in its own window.
 
 **Tasks**
