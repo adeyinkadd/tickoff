@@ -3685,6 +3685,8 @@ body {
 .art .i-gold-line { fill: none; stroke: color-mix(in srgb, var(--star) 70%, #6b3a00); stroke-width: 3.5; }
 .art .i-gold-soft { fill: color-mix(in srgb, var(--star) 26%, transparent); }
 .art .i-device { fill: var(--i-device); }
+.art .i-shell { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.art .i-shell-deep { fill: color-mix(in srgb, var(--accent) 34%, var(--surface)); }
 .art .i-device-line { fill: none; stroke: var(--i-device); stroke-width: 3; }
 .art .i-device-ring { fill: none; stroke: var(--i-device); stroke-width: 6; }
 .art .i-device-handle { fill: none; stroke: var(--i-device); stroke-width: 9; }
