@@ -41,7 +41,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - On phones, swipe a task right to tick it or left to delete it.
 
 **Reminders**
-- When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned.
+- Due dates are set by the day. When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned.
 - Turn on alerts and your device also shows one alert a day while Tickoff is open.
 
 **Views and search**
@@ -147,8 +147,6 @@ docs/api.md        every API route and its responses
 
 - Reset emails go out from Resend's shared test address, which only delivers to the inbox of the Resend account owner. Sending to anyone needs a domain of our own verified in Resend, and a free vercel.app address can't be verified.
 - Changes made on one device show on another the next time a page opens. There is no live sync yet.
-- Due dates are days, not times, so reminders work by the day.
-- Alerts only show while Tickoff is open. Alerts that arrive when the app is closed need push notifications, which aren't built yet.
 - iPhones give a light tap instead of a vibration (Safari 18 and later), and only show alerts once Tickoff is added to the home screen.
 
 ## Team 53
