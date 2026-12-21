@@ -8,8 +8,8 @@ import { Logo } from "@/components/Logo";
 import { WelcomeArt } from "@/components/Art";
 
 const SEEN = "tickoff-intro-seen";
-// Runs before the page paints, so the intro shows at once on a first visit and never flashes after that.
-const BOOT = `try{if(!localStorage.getItem("${SEEN}"))document.documentElement.dataset.intro="show"}catch(e){}`;
+// Runs before the page paints: each new visit to the sign-up or log-in page opens on the intro, with no flash.
+const BOOT = `try{if(!sessionStorage.getItem("${SEEN}")&&/^\\/(login|signup)\\/?$/.test(location.pathname))document.documentElement.dataset.intro="show"}catch(e){}`;
 
 function TickDemo() {
   return (
@@ -65,7 +65,7 @@ const SLIDES = [
   },
 ];
 
-/** A first look at Tickoff before sign-up, once per device. Sign up and Log in sit on every screen, so nobody has to sit through it. */
+/** The welcome slides before sign-up, on every new visit. Sign up and Log in sit on every screen, so nobody has to sit through it. */
 export default function Intro() {
   const router = useRouter();
   const pathname = usePathname();
@@ -95,7 +95,7 @@ export default function Intro() {
   }, [open]);
 
   function go(path: "/signup" | "/login") {
-    localStorage.setItem(SEEN, "1");
+    sessionStorage.setItem(SEEN, "1");
     delete document.documentElement.dataset.intro;
     setOpen(false);
     if (pathname !== path) router.push(path + window.location.search);
