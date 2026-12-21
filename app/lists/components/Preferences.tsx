@@ -163,7 +163,7 @@ export default function Preferences({ email, compact = false }: { email: string;
               }}
             >
               <span>
-                <Sparkles size={16} aria-hidden="true" /> Welcome tour
+                <Sparkles size={16} aria-hidden="true" /> Setup tour
               </span>
             </button>
 

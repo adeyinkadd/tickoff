@@ -30,7 +30,8 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - Each list shows how many tasks are still open.
 
 **Getting started**
-- A short welcome tour after sign-up covers lists, the sound and vibration switches, reminders, and adding Tickoff to your home screen. Open it again any time from the account menu.
+- The first time Tickoff opens on a device, three quick screens show what it does. Get started and I already have an account sit on every screen, so you can go straight to sign-up or log-in.
+- After sign-up, a short setup covers the sound and vibration switches, due date alerts, and adding Tickoff to your home screen. Open it again any time from the account menu under Setup tour.
 - Tickoff can be installed: add it to your phone's home screen, or install it from Chrome or Edge on a laptop, and it opens in its own window.
 
 **Tasks**

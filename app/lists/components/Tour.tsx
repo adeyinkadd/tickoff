@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BellRing, CalendarDays, ListTodo, Share, Smartphone, Star, Volume2, X } from "lucide-react";
+import { BellRing, Share, Smartphone, Volume2, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { buzz, canVibrate, isIos, setVibration, vibrationOn } from "@/lib/haptics";
 import { playTick, setSound, soundOn } from "@/lib/sound";
@@ -22,7 +22,7 @@ function standalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
-/** A short welcome after sign-up: what Tickoff does, the sound and vibration switches, reminders, and adding it to the home screen. */
+/** A quick setup after sign-up: the sound and vibration switches, due date alerts, and adding Tickoff to the home screen. */
 export default function Tour() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -66,20 +66,7 @@ export default function Tour() {
 
   const steps = [
     {
-      title: "Welcome to Tickoff",
-      body: (
-        <>
-          <p>Lists for anything: school, groceries, a launch week. They stay the same on your phone and your laptop.</p>
-          <ul className="tour-points">
-            <li><ListTodo size={17} /> Give each list an emoji and a colour.</li>
-            <li><Star size={17} /> Star what matters and find it under Important.</li>
-            <li><CalendarDays size={17} /> Add due dates and see them all under Planned.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      title: "Tick it off",
+      title: "Make ticks feel good",
       body: (
         <>
           <p>Every tick gets a little bounce, a chime and a buzz. Clearing a whole list gets a celebration.</p>
