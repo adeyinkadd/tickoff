@@ -34,7 +34,7 @@ export type Item = {
   created_at: string;
 };
 
-export type ViewItem = Item & { list_name: string; list_icon: string | null; list_color: ListColor };
+export type ViewItem = Item & { list_name: string; list_icon: string | null; list_color: ListColor; list_shared: boolean };
 
 export type Subtask = {
   id: string;
@@ -217,7 +217,8 @@ export async function getView(userId: string, view: View): Promise<ViewItem[]> {
         ? `i.done ASC, l.created_at, i.position COLLATE "C"`
         : `l.created_at, l.id, i.position COLLATE "C", i.created_at`;
   return query<ViewItem>(
-    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color,
+            (l.user_id <> $1 OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id)) AS list_shared
        FROM items i JOIN lists l ON l.id = i.list_id
       WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")} ${filter}
       ORDER BY ${order}, i.id`,
@@ -228,7 +229,8 @@ export async function getView(userId: string, view: View): Promise<ViewItem[]> {
 export async function searchItems(userId: string, text: string): Promise<ViewItem[]> {
   const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   return query<ViewItem>(
-    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color
+    `SELECT ${ITEM_COLUMNS}, l.name AS list_name, l.icon AS list_icon, l.color AS list_color,
+            (l.user_id <> $1 OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id)) AS list_shared
        FROM items i JOIN lists l ON l.id = i.list_id
       WHERE i.deleted_at IS NULL AND ${canAccess("l", "$1")}
         AND (i.text ILIKE $2 OR i.note ILIKE $2)
