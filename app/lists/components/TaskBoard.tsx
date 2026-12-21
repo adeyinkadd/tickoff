@@ -23,7 +23,7 @@ import TaskPanel from "./TaskPanel";
 import TaskRow, { DragHandle } from "./TaskRow";
 import { useToast } from "./Toaster";
 import ListBadge from "./ListBadge";
-import { colorClass } from "@/lib/listStyle";
+import { announceListChange, colorClass } from "@/lib/listStyle";
 import type { BoardItem } from "./types";
 
 type Mode =
@@ -74,6 +74,60 @@ export default function TaskBoard({
   itemsRef.current = items;
 
   useEffect(() => setItems(initialItems), [initialItems]);
+
+  // Near-live sync: while the board is on screen, check the server every 10 seconds and whenever
+  // you come back to the tab, so changes from your other devices and from people you share with show up.
+  const applyingRef = useRef(false);
+  const lastLocalRef = useRef(0);
+  const settlingRef = useRef(0);
+  useEffect(() => {
+    if (applyingRef.current) applyingRef.current = false;
+    else lastLocalRef.current = Date.now();
+  }, [items]);
+  useEffect(() => {
+    settlingRef.current = settling.size;
+  }, [settling]);
+  const syncUrl =
+    mode.kind === "list" ? `/api/lists/${mode.listId}/items` : mode.kind === "view" ? `/api/views/${mode.view}` : null;
+  useEffect(() => {
+    const url = syncUrl;
+    if (!url) return;
+    const signature = (list: BoardItem[]) =>
+      JSON.stringify(
+        list.map((i) => [i.id, i.text, i.done, i.important, i.due_date, i.note, i.position, i.subtask_count, i.subtask_done_count]),
+      );
+    let stopped = false;
+    let running = false;
+    const check = async () => {
+      if (stopped || running || document.visibilityState !== "visible") return;
+      if (settlingRef.current > 0 || Date.now() - lastLocalRef.current < 4000) return;
+      running = true;
+      try {
+        const { items: fresh } = await api<{ items: BoardItem[] }>(url);
+        if (stopped || settlingRef.current > 0 || Date.now() - lastLocalRef.current < 4000) return;
+        setItems((current) => {
+          if (signature(current) === signature(fresh)) return current;
+          applyingRef.current = true;
+          announceListChange();
+          return fresh;
+        });
+      } catch {
+        // Offline or the list is gone; the next check tries again.
+      } finally {
+        running = false;
+      }
+    };
+    const timer = window.setInterval(check, 10_000);
+    const onVisible = () => document.visibilityState === "visible" && void check();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [syncUrl]);
 
   const isList = mode.kind === "list";
   const open = useMemo(() => {

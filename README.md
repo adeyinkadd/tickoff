@@ -44,6 +44,9 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 - Due dates are set by the day. When you open Tickoff, a banner shows what's overdue, due today and due tomorrow, with a link to Planned.
 - Turn on alerts and your device also shows one alert a day while Tickoff is open.
 
+**Sync**
+- While a list or view is open, Tickoff checks for changes every 10 seconds, and again as soon as you come back to the tab or app. Something ticked on your phone, or by someone you share a list with, shows on your laptop within seconds.
+
 **Views and search**
 - All tasks, Important and Planned show tasks from every list in one place.
 - Search finds tasks by their text or note and marks the matching words.
@@ -146,7 +149,6 @@ docs/api.md        every API route and its responses
 ## Known issues
 
 - Reset emails go out from Resend's shared test address, which only delivers to the inbox of the Resend account owner. Sending to anyone needs a domain of our own verified in Resend, and a free vercel.app address can't be verified.
-- Changes made on one device show on another the next time a page opens. There is no live sync yet.
 - iPhones give a light tap instead of a vibration (Safari 18 and later), and only show alerts once Tickoff is added to the home screen.
 
 ## Team 53
