@@ -351,10 +351,10 @@ export function WelcomeArt({ className }: ArtProps) {
         <Line x={179} y={110} w={17} size={4} />
         <rect
           x="183"
-          y="126"
+          y="126.6"
           width="12"
-          height="2.5"
-          rx="1.25"
+          height="1.3"
+          rx="0.65"
           className="i-shell"
         />
         {/* sync badge between the two */}
