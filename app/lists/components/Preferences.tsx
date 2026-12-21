@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Sun, Vibrate, Volume2 } from "lucide-react";
+import { ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Sparkles, Sun, Vibrate, Volume2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { buzz, canVibrate, isIos, setVibration, vibrationOn } from "@/lib/haptics";
 import { playTick, setSound, soundOn } from "@/lib/sound";
@@ -152,6 +152,19 @@ export default function Preferences({ email, compact = false }: { email: string;
                 <Keyboard size={16} aria-hidden="true" /> Keyboard shortcuts
               </span>
               <kbd>?</kbd>
+            </button>
+
+            <button
+              type="button"
+              className="prefs-row prefs-link"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new CustomEvent("tickoff:tour"));
+              }}
+            >
+              <span>
+                <Sparkles size={16} aria-hidden="true" /> Welcome tour
+              </span>
             </button>
 
             <button

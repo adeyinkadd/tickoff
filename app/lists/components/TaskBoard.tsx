@@ -98,6 +98,7 @@ export default function TaskBoard({
     setCelebrate(true);
     buzz([10, 60, 10, 60, 24]);
     playAllDone();
+    window.dispatchEvent(new CustomEvent("tickoff:cheer"));
     const t = setTimeout(() => setCelebrate(false), 2200);
     return () => clearTimeout(t);
   }, [open.length]);

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   description:
     "Stay organised, manage your tasks, and keep track of your progress with Tickoff.",
   applicationName: "Tickoff",
+  appleWebApp: { capable: true, title: "Tickoff", statusBarStyle: "default" },
   icons: {
     icon: "/icon.svg",
     apple: "/apple-icon.png",
