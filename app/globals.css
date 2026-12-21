@@ -3654,49 +3654,41 @@ body {
 /* ---------- Illustration set ---------- */
 
 .art {
-  --i-ink: color-mix(in srgb, var(--text) 82%, var(--accent));
-  --i-blob: color-mix(in srgb, var(--accent) 9%, var(--bg));
-  --i-coral: #e9775b;
-  --i-blue: #5b8de8;
+  --i-warm: #e9775b;
+  --i-device: color-mix(in srgb, var(--text) 26%, var(--surface));
   width: 220px;
   margin: 0 auto 4px;
   animation: art-in 0.6s var(--ease-out) both;
   overflow: visible;
 }
 .art-lg { width: min(240px, 72vw); }
-.art-welcome { width: min(300px, 78vw); margin: 0 auto 12px; }
-.art .i-blob { fill: var(--i-blob); }
+.art-welcome { width: min(280px, 76vw); margin: 0 auto 12px; }
+.art .i-blob { fill: color-mix(in srgb, var(--accent) 9%, var(--bg)); }
 .art .i-ground { fill: color-mix(in srgb, var(--text) 7%, transparent); }
 .art .i-paper { fill: var(--surface); }
-.art .i-edge { fill: none; stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 2; }
+.art .i-edge { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 2; }
 .art .i-accent { fill: var(--accent); }
-.art .i-accent-soft { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
-.art .i-accent-dark { fill: color-mix(in srgb, var(--accent) 70%, #000); }
-.art .i-ring { fill: none; stroke: color-mix(in srgb, var(--accent) 55%, var(--border)); stroke-width: 2.5; }
+.art .i-accent-deep { fill: color-mix(in srgb, var(--accent) 72%, #000); }
+.art .i-accent-light { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.art .i-accent-soft { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.art .i-ring { fill: none; stroke: color-mix(in srgb, var(--accent) 50%, var(--border)); stroke-width: 2.5; }
 .art .i-ring-accent { fill: none; stroke: var(--accent); stroke-width: 3; }
-.art .i-bar { fill: color-mix(in srgb, var(--text) 12%, transparent); }
-.art .i-bar-accent { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
-.art .i-check { fill: none; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 40; stroke-dashoffset: 40; animation: art-draw 0.45s var(--ease-out) 0.35s forwards; }
+.art .i-bar { fill: color-mix(in srgb, var(--text) 11%, transparent); }
+.art .i-bar-accent { fill: color-mix(in srgb, var(--accent) 40%, transparent); }
+.art .i-check { fill: none; stroke: #fff; stroke-width: 2.4; stroke-dasharray: 40; stroke-dashoffset: 40; animation: art-draw 0.45s var(--ease-out) 0.35s forwards; }
 .art .i-check-lg { stroke-width: 7; stroke-dasharray: 60; stroke-dashoffset: 60; }
-.art .i-check-sm { stroke-width: 1.8; }
-.art .i-ink-fill { fill: var(--i-ink); }
-.art .i-pot { fill: var(--i-coral); }
-.art .i-pot-rim { fill: color-mix(in srgb, var(--i-coral) 80%, #000); }
-.art .i-stem { fill: none; stroke: color-mix(in srgb, var(--accent) 80%, #000); stroke-width: 3; }
-.art .i-leaf { fill: var(--accent); }
-.art .i-leaf-2 { fill: color-mix(in srgb, var(--accent) 65%, #9be0b8); }
+.art .i-warm { fill: var(--i-warm); }
+.art .i-warm-deep { fill: color-mix(in srgb, var(--i-warm) 78%, #000); }
+.art .i-stem { fill: none; stroke: color-mix(in srgb, var(--accent) 75%, #000); stroke-width: 3; }
 .art .i-gold { fill: var(--star); }
-.art .i-gold-soft { fill: color-mix(in srgb, var(--star) 28%, transparent); }
-.art .i-coral { fill: var(--i-coral); }
-.art .i-blue { fill: var(--i-blue); }
-.art .i-dot-blue { fill: var(--i-blue); }
-.art .i-star { fill: var(--star); stroke: color-mix(in srgb, var(--star) 75%, #000); stroke-width: 2; }
-.art .i-shine { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 4; }
-.art .i-glass { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
-.art .i-lens { fill: none; stroke: var(--i-ink); stroke-width: 6; }
-.art .i-handle { fill: none; stroke: var(--i-ink); stroke-width: 10; }
-.art .i-hand { fill: none; stroke: var(--i-ink); stroke-width: 3; }
-.art .i-trail { fill: none; stroke: color-mix(in srgb, var(--text) 25%, transparent); stroke-width: 2.5; stroke-dasharray: 2 8; }
+.art .i-gold-deep { fill: color-mix(in srgb, var(--star) 82%, #8a4b00); }
+.art .i-gold-line { fill: none; stroke: color-mix(in srgb, var(--star) 70%, #6b3a00); stroke-width: 3.5; }
+.art .i-gold-soft { fill: color-mix(in srgb, var(--star) 26%, transparent); }
+.art .i-device { fill: var(--i-device); }
+.art .i-device-line { fill: none; stroke: var(--i-device); stroke-width: 3; }
+.art .i-device-ring { fill: none; stroke: var(--i-device); stroke-width: 6; }
+.art .i-device-handle { fill: none; stroke: var(--i-device); stroke-width: 9; }
+.art .i-trail { fill: none; stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 2.5; stroke-dasharray: 2 8; }
 .art .i-twinkle { transform-box: fill-box; transform-origin: center; animation: art-twinkle 0.6s var(--ease-out) 0.3s both; }
 @keyframes art-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes art-draw { to { stroke-dashoffset: 0; } }
@@ -3706,9 +3698,28 @@ body {
   .art .i-check { animation: none; stroke-dashoffset: 0; }
 }
 
+
 .board .group-title { text-transform: none; letter-spacing: 0; }
 .panel-section.grow { flex: 0 0 auto; }
 .panel-note { min-height: 140px; max-height: 40vh; }
 .panel-foot { margin-top: auto; }
 .panel-head .icon-button { border: 0; background: none; box-shadow: none; }
 .panel-head .icon-button:hover { background: var(--surface-sunk); }
+
+.task-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: calc(100vh - 300px);
+  padding: 24px 20px 48px;
+}
+.task-empty.all-done { min-height: 0; padding: 40px 20px 24px; }
+.view-page .task-empty { min-height: calc(100vh - 220px); }
+.task-empty h2 { margin: 16px 0 4px; font-size: 20px; font-weight: 650; }
+.task-empty p { margin: 0; max-width: 320px; }
+@media (max-width: 700px) {
+  .task-empty { min-height: calc(100dvh - 360px); }
+  .view-page .task-empty { min-height: calc(100dvh - 280px); }
+}
