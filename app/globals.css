@@ -3993,7 +3993,9 @@ body {
   animation: splash-out 0.35s ease 0.95s forwards;
 }
 :root[data-splash="seen"] .splash { display: none; }
-.splash-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.splash-mark { position: relative; display: grid; place-items: center; }
+/* The logo sits at the exact centre of the screen; the word hangs below it without pushing it up */
+.splash-word { position: absolute; top: calc(100% + 14px); left: 50%; translate: -50% 0; white-space: nowrap; }
 .splash-logo { font-size: 44px; }
 .splash-word {
   font-size: 22px;
@@ -4084,6 +4086,7 @@ body {
     background: #ffffff;
   }
   :root[data-theme="light"] .dashboard-main { background: #ffffff; }
+  :root[data-theme="light"] .splash { background: #ffffff; }
   :root[data-theme="light"] .sidebar { border-right: 1px solid #eeebe4; }
   :root[data-theme="light"] .sidebar .nav-link.active { background: #ffffff; }
   :root[data-theme="light"] .prefs-pop, :root[data-theme="light"] .tour { --surface: #ffffff; background: #ffffff; }
@@ -4096,6 +4099,7 @@ body {
     background: #ffffff;
   }
   :root:not([data-theme="dark"]) .dashboard-main { background: #ffffff; }
+  :root:not([data-theme="dark"]) .splash { background: #ffffff; }
   :root:not([data-theme="dark"]) .sidebar { border-right: 1px solid #eeebe4; }
   :root:not([data-theme="dark"]) .sidebar .nav-link.active { background: #ffffff; }
   :root:not([data-theme="dark"]) .prefs-pop, :root:not([data-theme="dark"]) .tour { --surface: #ffffff; background: #ffffff; }
