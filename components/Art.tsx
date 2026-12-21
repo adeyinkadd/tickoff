@@ -98,7 +98,7 @@ function Line({
         />
       )}
       <rect
-        x={x + size + 6}
+        x={x + size + (size < 5 ? 3 : 6)}
         y={y - size * 0.4}
         width={w}
         height={size * 0.8}
@@ -346,9 +346,9 @@ export function WelcomeArt({ className }: ArtProps) {
           rx="1.75"
           className="i-shell"
         />
-        <Line x={181} y={82} w={9} done size={4} />
-        <Line x={181} y={96} w={6} size={4} />
-        <Line x={181} y={110} w={10} size={4} />
+        <Line x={179} y={82} w={18} done size={4} />
+        <Line x={179} y={96} w={13} size={4} />
+        <Line x={179} y={110} w={17} size={4} />
         <rect
           x="183"
           y="126"
