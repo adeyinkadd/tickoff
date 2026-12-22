@@ -68,7 +68,7 @@ It holds three lists (Team 53 launch week, Groceries and School) with open and d
 | Database | PostgreSQL ([Neon](https://neon.com) in production, through the Vercel Marketplace) |
 | Local database | [PGlite](https://pglite.dev), Postgres compiled to WebAssembly, so no database install is needed to run it locally |
 | Auth | Built in: bcrypt password hashes and database-backed sessions in an HttpOnly cookie |
-| Email | [Resend](https://resend.com), for password reset links |
+| Email | Gmail through Nodemailer for password reset links, with [Resend](https://resend.com) as an option |
 | Motion and sound | Framer Motion and CSS animations, drag and drop with dnd kit, and sounds made in the browser with Web Audio |
 | Hosting | Vercel (HTTPS by default) |
 
@@ -107,7 +107,7 @@ They cover sign-up, login, logout and the login limit, password reset, every lis
 
 1. Import the repository into Vercel as a new project. No settings need changing.
 2. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL`.
-3. To email reset links, add `GMAIL_USER` (a Gmail address) and `GMAIL_APP_PASSWORD` (a Google app password for it). Emails go out from that address with "Tickoff" as the sender name. `RESEND_API_KEY` also works, but Resend's test address only delivers to your own Resend inbox.
+3. To email reset links, add `GMAIL_USER` (a Gmail address) and `GMAIL_APP_PASSWORD` (a Google app password for it). Emails go out from that address with "Tickoff" as the sender name. `RESEND_API_KEY` also works, but Resend's test address only delivers to your own Resend inbox. Set `APP_URL` (for example `https://tickoff-lyart.vercel.app`) when you host it somewhere other than Vercel, so reset links point at your site; on Vercel the project's own domain is used.
 4. Redeploy. Then create the test account on the live site:
 
 ```bash
@@ -138,7 +138,7 @@ lib/
   auth.ts          password hashing and sessions
   store.ts         every list and task query, scoped to the user
   limits.ts        login and reset rate limits
-  mail.ts          reset emails through Resend
+  mail.ts          reset emails through Gmail or Resend
   sound.ts         tick and all done sounds
   haptics.ts       vibration on phones
   validate.ts      input rules and error messages
