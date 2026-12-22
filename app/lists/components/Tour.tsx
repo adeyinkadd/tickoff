@@ -38,12 +38,16 @@ export default function Tour() {
       setStep(0);
       setOpen(true);
     };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (sessionStorage.getItem("tickoff-show-setup") === "1") {
       sessionStorage.removeItem("tickoff-show-setup");
-      setTimeout(start, 500);
+      timer = setTimeout(start, 500);
     }
     window.addEventListener("tickoff:tour", start);
-    return () => window.removeEventListener("tickoff:tour", start);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("tickoff:tour", start);
+    };
   }, []);
 
   useEffect(() => {
@@ -116,7 +120,13 @@ export default function Tour() {
             <button
               type="button"
               className="button primary tour-action"
-              onClick={async () => setAlerts(await Notification.requestPermission())}
+              onClick={async () => {
+                try {
+                  setAlerts(await Notification.requestPermission());
+                } catch {
+                  // Ignore if browser blocks or rejects permission prompt
+                }
+              }}
             >
               <BellRing size={16} /> Turn on alerts
             </button>
@@ -147,11 +157,16 @@ export default function Tour() {
             type="button"
             className="button primary tour-action"
             onClick={async () => {
-              await installEvent?.prompt();
-              const choice = await installEvent?.userChoice;
-              if (choice?.outcome === "accepted") setInstalled(true);
-              installEvent = null;
-              setCanInstall(false);
+              try {
+                await installEvent?.prompt();
+                const choice = await installEvent?.userChoice;
+                if (choice?.outcome === "accepted") setInstalled(true);
+              } catch {
+                // Ignore if install prompt fails or is dismissed
+              } finally {
+                installEvent = null;
+                setCanInstall(false);
+              }
             }}
           >
             Install Tickoff

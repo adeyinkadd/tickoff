@@ -23,12 +23,20 @@ export default function ShareDialog({ listId, listName, isOwner, onClose }: {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     api<{ members: Member[] }>(`/api/lists/${listId}/members`)
-      .then(({ members }) => setMembers(members))
-      .catch((err) => setMessage((err as Error).message));
+      .then(({ members }) => {
+        if (!cancelled) setMembers(members);
+      })
+      .catch((err) => {
+        if (!cancelled) setMessage((err as Error).message);
+      });
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [listId, onClose]);
 
   async function invite(event: React.FormEvent) {

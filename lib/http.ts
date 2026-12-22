@@ -9,8 +9,12 @@ export function error(message: string, status: number): Response {
   return json({ error: message }, status);
 }
 
-/** Rejects writes sent from another site's page. Requests with no Origin header (scripts, curl) pass. */
+/** Rejects writes sent from another site's page. Requests with no Origin header (scripts, curl) pass unless Sec-Fetch-Site indicates cross-site. */
 export function fromSameOrigin(request: Request): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return false;
+  }
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");

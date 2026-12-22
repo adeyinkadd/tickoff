@@ -39,6 +39,9 @@ export async function setPassword(userId: string, passwordHash: string): Promise
 
 export function appOrigin(request: Request): string {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("APP_URL must be set in production to generate safe password reset links.");
+  }
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   const proto = request.headers.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
   return host ? `${proto}://${host}` : new URL(request.url).origin;

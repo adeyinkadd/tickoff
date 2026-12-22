@@ -170,15 +170,19 @@ export default function DueAlert() {
               type="button"
               className="due-alert-link"
               onClick={async () => {
-                const result = await Notification.requestPermission();
-                setPermission(result);
-                if (result === "granted") {
-                  localStorage.setItem("tickoff-due-notified", todayIso());
-                  new Notification("Tickoff", {
-                    body: `Alerts are on. ${message}.`,
-                    icon: "/apple-icon.png",
-                    tag: "tickoff-due",
-                  });
+                try {
+                  const result = await Notification.requestPermission();
+                  setPermission(result);
+                  if (result === "granted") {
+                    localStorage.setItem("tickoff-due-notified", todayIso());
+                    new Notification("Tickoff", {
+                      body: `Alerts are on. ${message}.`,
+                      icon: "/apple-icon.png",
+                      tag: "tickoff-due",
+                    });
+                  }
+                } catch {
+                  // Ignore if browser blocks or rejects permission prompt
                 }
               }}
             >

@@ -278,11 +278,18 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
                           const without = subtasks.filter((s) => s.id !== sub.id);
                           const before = without[to - 1]?.position ?? null;
                           const after = without[to]?.position ?? null;
-                          const position = generateKeyBetween(before, after);
-                          const next = [...without];
-                          next.splice(to, 0, { ...sub, position });
-                          setSubtasks(next);
-                          void api(`/api/subtasks/${sub.id}`, "PATCH", { position });
+                          try {
+                            const position = generateKeyBetween(before, after);
+                            const next = [...without];
+                            next.splice(to, 0, { ...sub, position });
+                            const previous = subtasks;
+                            setSubtasks(next);
+                            void api(`/api/subtasks/${sub.id}`, "PATCH", { position }).catch(() => {
+                              setSubtasks(previous);
+                            });
+                          } catch {
+                            // Ignore invalid key generation bounds
+                          }
                         }
                       }}
                     />
