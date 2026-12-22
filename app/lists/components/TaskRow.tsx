@@ -75,7 +75,7 @@ const TaskRow = forwardRef<HTMLLIElement, Props>(function TaskRow(
         onDrag={(_e, info) => {
           const next = info.offset.x > 90 ? "done" : info.offset.x < -90 ? "delete" : null;
           if (next !== armed) {
-            if (next) buzz(8);
+            if (next) buzz(25);
             setArmed(next);
           }
         }}

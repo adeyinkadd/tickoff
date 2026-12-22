@@ -128,7 +128,7 @@ export default function Preferences({ email, compact = false }: { email: string;
                 onChange={(e) => {
                   setVibrate(e.target.checked);
                   setVibration(e.target.checked);
-                  if (e.target.checked) buzz(14);
+                  if (e.target.checked) buzz(40);
                 }}
               />
             </label>
