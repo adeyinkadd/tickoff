@@ -150,7 +150,7 @@ export default function TaskBoard({
     if (open.length !== 0 || Date.now() - lastTickRef.current > 3000) return;
     lastTickRef.current = 0;
     setCelebrate(true);
-    buzz([10, 60, 10, 60, 24]);
+    buzz([40, 80, 40, 80, 90]);
     playAllDone();
     window.dispatchEvent(new CustomEvent("tickoff:cheer"));
     const t = setTimeout(() => setCelebrate(false), 2200);
@@ -196,7 +196,7 @@ export default function TaskBoard({
     (item: BoardItem) => {
       const nowDone = !item.done;
       if (nowDone) {
-        buzz([8, 40, 14]);
+        buzz([35, 50, 45]);
         playTick();
         lastTickRef.current = Date.now();
         // The ticked row stays in place long enough to see the check and the strike, then slides into Completed.
@@ -221,7 +221,7 @@ export default function TaskBoard({
       const index = itemsRef.current.findIndex((i) => i.id === item.id);
       setItems((current) => current.filter((i) => i.id !== item.id));
       if (selectedId === item.id) setSelectedId(null);
-      buzz(20);
+      buzz(50);
       try {
         await api(`/api/items/${item.id}`, "DELETE");
         toast(`Deleted "${shorten(item.text)}"`, {
@@ -309,7 +309,7 @@ export default function TaskBoard({
     } catch {
       return;
     }
-    buzz(8);
+    buzz(25);
     void patch(String(active.id), { position });
   }
 
@@ -357,7 +357,7 @@ export default function TaskBoard({
   const rowHandlers = (item: BoardItem) => ({
     onToggle: () => toggle(item),
     onStar: () => {
-      buzz(6);
+      buzz(25);
       if (item.important) playUnstar();
       else playStar();
       void patch(item.id, { important: !item.important });

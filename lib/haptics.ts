@@ -1,4 +1,5 @@
-/** Short vibrations on phones. Users can switch them off in the menu. */
+/** Short vibrations on phones. Users can switch them off in the menu.
+ * Pulses stay at 25 ms or longer, because many phone motors barely move for shorter ones. */
 const KEY = "tickoff-vibration";
 
 export function vibrationOn(): boolean {

@@ -97,7 +97,7 @@ export default function Tour() {
               onChange={(e) => {
                 setVibrateState(e.target.checked);
                 setVibration(e.target.checked);
-                if (e.target.checked) buzz(14);
+                if (e.target.checked) buzz(40);
               }}
             />
           </label>

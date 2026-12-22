@@ -122,7 +122,7 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
     const next = subtasks.map((s) => (s.id === sub.id ? { ...s, ...changes } : s));
     setSubtasks(next);
     countSubtasks(next);
-    if (changes.done) buzz(10);
+    if (changes.done) buzz(35);
     try {
       await api(`/api/subtasks/${sub.id}`, "PATCH", changes);
     } catch (err) {
@@ -184,7 +184,7 @@ export default function TaskPanel({ item, onClose, onPatch, onLocal, onDelete }:
             whileTap={{ scale: 0.8 }}
             onClick={() => {
               if (!item.done) {
-                buzz([8, 40, 14]);
+                buzz([35, 50, 45]);
                 playTick();
               }
               void onPatch({ done: !item.done });
