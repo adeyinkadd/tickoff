@@ -6,6 +6,8 @@ Built by Team 53 for the ATF AI Challenge (Cohort 2) warm-up exercise.
 
 **Live app:** https://tickoff-lyart.vercel.app
 
+**Demo video:** [Watch the 1:49 demo](demo/Tickoff%20demo%20video.mp4)
+
 ## Test account
 
 | Email | Password |
